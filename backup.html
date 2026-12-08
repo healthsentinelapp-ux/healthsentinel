@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Health Sentinel">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="ios.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Backup &amp; Export — Health Sentinel</title>
+<style>
+  :root{--teal:#00695C;--teal-d:#004D40;--teal-l:#e0f2f1;--teal-l2:#f2faf8;--ink:#12312b;--mut:#5f7b74;--line:#d7e8e3;--bg:#f4f8f7;--red:#c0392b;--amber:#b9770e;--green:#1e7d52}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
+  .wrap{max-width:760px;margin:0 auto;padding:0 14px 40px}
+  .appbar{position:sticky;top:0;z-index:30;background:linear-gradient(135deg,var(--teal),var(--teal-d));color:#fff;padding:13px 16px;display:flex;align-items:center;gap:10px}
+  .appbar a.back{color:#fff;text-decoration:none;font-size:20px;font-weight:800}.appbar h1{margin:0;font-size:16px;font-weight:700}
+  .sec{background:#fff;border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}
+  .sec h3{margin:0 0 4px;font-size:15px;color:var(--teal-d)}
+  .sec p.sub{margin:0 0 8px;font-size:12.5px;color:var(--mut)}
+  label{display:block;font-size:12.5px;font-weight:700;margin:9px 0 3px}
+  input,select{width:100%;padding:9px;border:1.5px solid var(--line);border-radius:9px;font-size:14px;font-family:inherit;background:#fff}
+  .row{display:flex;gap:10px;flex-wrap:wrap}.row>div{flex:1;min-width:120px}
+  .btn{border:none;border-radius:11px;padding:12px 16px;font-size:14px;font-weight:800;cursor:pointer;width:100%}
+  .btn.primary{background:linear-gradient(135deg,var(--teal),var(--teal-d));color:#fff}.btn.ghost{background:var(--teal-l);color:var(--teal-d)}
+  .summary{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+  .pill{font-size:12px;font-weight:700;background:var(--teal-l2);border:1px solid var(--line);border-radius:20px;padding:5px 11px;color:var(--teal-d)}
+  .warn{background:#fff8ec;border:1px solid #f0d9a8;border-radius:10px;padding:9px 12px;font-size:12.5px;color:#7a5a12;margin-top:10px}
+  .ok{background:#eafaf1;border:1px solid #bfe6cf;border-radius:10px;padding:9px 12px;font-size:12.5px;color:#166a3d;margin-top:10px}
+  .err{background:#fdecea;border:1px solid #f3c4bd;border-radius:10px;padding:9px 12px;font-size:12.5px;color:#8e2b1c;margin-top:10px}
+  .note{font-size:12px;color:var(--mut);margin-top:12px}
+  input[type=file]{padding:7px;font-size:13px}
+  .guide{background:#f2faf8;border:1px solid #cde5df}
+  .guide h4{margin:10px 0 6px;font-size:14px;color:var(--teal-d);display:flex;align-items:center;gap:7px}
+  .guide h4 .n{background:var(--teal);color:#fff;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px}
+  ol.steps{margin:0 0 4px;padding-left:22px}
+  ol.steps li{font-size:13.5px;margin:5px 0;line-height:1.5}
+  ol.steps li b{color:var(--teal-d)}
+  .tipline{font-size:12.5px;color:var(--mut);margin-top:6px}
+  .hs-only-native{display:none}   /* shown only inside the mobile app (auth.js flips this) */
+</style>
+<link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="auth.css">
+<script src="crypto-js.js"></script><script src="auth.js"></script><script src="hsui.js"></script>
+<link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="lite-theme.css">
+<script src="lite-ui.js" defer></script>
+</head>
+<body>
+<div class="appbar"><a class="back" href="index.html">←</a><h1><i class=ti-device-floppy aria-hidden=true></i> Backup &amp; Export</h1></div>
+<div class="wrap">
+  <div class="sec guide">
+    <h3>How to use this — simple steps</h3>
+    <p class="sub">A backup is one file holding everything you have saved in the tools on this phone. Keep a copy somewhere safe — if the phone is lost, reset or replaced, you can bring everything back.</p>
+
+    <h4><span class="n">A</span> Save a backup</h4>
+    <ol class="steps">
+      <li>In <b>① Export backup</b> below, type a <b>password</b> you will remember. It locks the file so no one else can open it.</li>
+      <li>Tap <b>“<i class=ti-download aria-hidden=true></i> Export backup file”</b>.</li>
+      <li>In the share sheet that opens, choose where to keep it — <b>Google Drive</b>, <b>Files</b> (Downloads), or send it to yourself by <b>email</b> or <b>WhatsApp</b>. <b>Done.</b></li>
+    </ol>
+    <div class="tipline"><i class=ti-bulb aria-hidden=true></i> Do this once a week, and before you reset or change your phone. Write the password down somewhere safe — without it the file cannot be opened.</div>
+
+    <h4><span class="n">B</span> Restore on this phone or a new phone</h4>
+    <ol class="steps">
+      <li>Install <b>Health Sentinel</b> and open <b>More → Backup and export</b>.</li>
+      <li>In <b>② Import / restore</b>, tap <b>“Choose file”</b> and pick your backup from Google Drive, Files or Downloads.</li>
+      <li>Type the same <b>password</b> you used when saving it.</li>
+      <li>Tap <b>“<i class=ti-upload aria-hidden=true></i> Restore from file”</b> and confirm. Your data appears in the tools. <b>Done.</b></li>
+    </ol>
+    <div class="tipline"><i class=ti-bulb aria-hidden=true></i> Keep “Merge” selected (the normal choice). Use “Replace” only if you want to clear this phone's tool data first.</div>
+  </div>
+
+  <div class="sec"><h3>What's on this device</h3>
+    <p class="sub">Everything you save in the tools is stored only on this phone. Nothing is uploaded anywhere — that is why a backup matters.</p>
+    <div class="summary" id="summary"></div>
+  </div>
+
+  <div class="sec"><h3>① Export backup</h3>
+    <p class="sub">Creates a single file with all your tool data. Add a password to lock it — recommended, especially if you keep it in Google Drive or send it by email or WhatsApp.</p>
+    <label>Password (recommended — locks the file so only you can open it)</label>
+    <input id="expPass" type="password" placeholder="Type a password you'll remember" autocomplete="new-password">
+    <div style="margin-top:12px"><button type="button" class="btn primary" id="expBtn"><i class=ti-download aria-hidden=true></i> Export backup file</button></div>
+    <div id="expMsg"></div>
+  </div>
+
+  <div class="sec"><h3>② Import / restore</h3>
+    <p class="sub">Pick a backup file from Google Drive, Files or Downloads. If it was locked with a password, enter it.</p>
+    <label>Backup file</label>
+    <input id="impFile" type="file" accept=".json,.hsbackup,application/json">
+    <label>Password (the one you used when saving the backup)</label>
+    <input id="impPass" type="password" placeholder="Enter the backup's password" autocomplete="off">
+    <label>Restore mode</label>
+    <select id="impMode">
+      <option value="merge">Merge — add &amp; update from backup, keep the rest</option>
+      <option value="replace">Replace — clear this phone's tool data first, then restore</option>
+    </select>
+    <div class="warn">Restoring overwrites items with the same name on this phone. "Replace" removes the existing tool data first. This cannot be undone — export a backup first if unsure.</div>
+    <div style="margin-top:12px"><button type="button" class="btn ghost" id="impBtn"><i class=ti-upload aria-hidden=true></i> Restore from file</button></div>
+    <div id="impMsg"></div>
+  </div>
+
+  <div class="note">The backup password is never saved anywhere — if you forget it, the file cannot be opened. The app lock PIN (More → Settings) is not part of the backup; set it again on a new phone.</div>
+</div>
+
+<script>
+var C=window.CryptoJS;
+function $(id){return document.getElementById(id)}
+function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+// keys we do NOT back up (credentials + transient system keys)
+var BLOCK=['hs_auth_v1','hs_dk','hs_mode','hs_update_lastcheck','hs_update_dismissed','hs_seen_version',
+  'hs_lan_token','hs_lan_base','hs_lan_lastpost','hs_notif_state','hs_rem_notified_v1'];  // device/session-specific — never back up or sync
+function isData(k){return BLOCK.indexOf(k)<0;}
+
+function allData(){
+  var o={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(isData(k)){try{o[k]=localStorage.getItem(k);}catch(e){}}}
+  return o;
+}
+function friendly(k){
+  if(k.indexOf('rxweb_')===0)return 'Profile / letterhead';
+  if(k==='medhist')return 'Medicine history';
+  if(/records|repo|rx_/i.test(k))return 'Saved records';
+  if(k.indexOf('hs_pedigree')===0)return 'Pedigrees';
+  if(k.indexOf('hs_student_dash')===0)return 'Student dashboard';
+  if(k.indexOf('hs_publications')===0)return 'Publications';
+  if(k.indexOf('hs_roster')===0)return 'Duty roster';
+  if(/^hs_(lessons|timetable|blueprint|stations|observe|values)_/.test(k))return 'Teaching tools';
+  if(k.indexOf('hs_drugstock')===0)return 'Drug stock';
+  if(k.indexOf('reminder')>=0||k.indexOf('hs_rem')>=0)return 'Reminders';
+  if(k.indexOf('hs_cw_')===0||k.indexOf('hs_wc_')===0||k.indexOf('hs_ob_')===0||/game|score|puzzle|conn/i.test(k))return 'Game progress';
+  if(k==='hs_uiscale')return 'Preferences';
+  return 'Other data';
+}
+function renderSummary(){
+  var d=allData(),keys=Object.keys(d),cat={};
+  keys.forEach(function(k){var f=friendly(k);cat[f]=(cat[f]||0)+1;});
+  var size=0;keys.forEach(function(k){size+=(d[k]||'').length;});
+  var h='<span class="pill">'+keys.length+' items · '+(size>1024?(size/1024).toFixed(0)+' KB':size+' B')+'</span>';
+  h+=Object.keys(cat).sort().map(function(c){return '<span class="pill">'+esc(c)+' ('+cat[c]+')</span>';}).join('');
+  $('summary').innerHTML=keys.length?h:'<span class="pill">No saved data yet</span>';
+}
+
+/* export */
+$('expBtn').addEventListener('click',function(){
+  var data=allData(),pass=$('expPass').value;
+  if(pass&&!C){$('expMsg').innerHTML='<div class="err">Password protection isn\'t available on this device. Leave the password blank to export an unencrypted file.</div>';return;}
+  var inner=JSON.stringify({app:'HealthSentinel',kind:'hs-backup',ver:1,ts:Date.now(),data:data});
+  var payload;
+  if(pass){ payload=JSON.stringify({app:'HealthSentinel',kind:'hs-backup',enc:true,ts:Date.now(),cipher:C.AES.encrypt(inner,pass).toString()}); }
+  else { payload=inner.replace('"kind":"hs-backup"','"kind":"hs-backup","enc":false'); }
+  var name='HealthSentinel-backup-'+new Date().toISOString().slice(0,10)+(pass?'-encrypted':'')+'.json';
+  var a=document.createElement('a');a.href='data:application/json;charset=utf-8,'+encodeURIComponent(payload);a.download=name;a.click();
+  $('expMsg').innerHTML='<div class="ok">Backup file created'+(pass?' (encrypted)':'')+': '+Object.keys(data).length+' items. Choose Google Drive, Files or email in the share sheet to keep it safe.</div>';
+});
+
+/* import */
+$('impBtn').addEventListener('click',function(){
+  var f=$('impFile').files[0];
+  if(!f){$('impMsg').innerHTML='<div class="err">Choose a backup file first.</div>';return;}
+  var reader=new FileReader();
+  reader.onload=function(){
+    var raw=reader.result,obj;
+    try{obj=JSON.parse(raw);}catch(e){$('impMsg').innerHTML='<div class="err">This does not look like a valid backup file.</div>';return;}
+    if(!obj||obj.app!=='HealthSentinel'||obj.kind!=='hs-backup'){$('impMsg').innerHTML='<div class="err">Not a Health Sentinel backup file.</div>';return;}
+    var data;
+    if(obj.enc){
+      if(!C){$('impMsg').innerHTML='<div class="err">This file is encrypted, but password protection isn\'t available on this device. Restore it on the desktop app instead.</div>';return;}
+      var pass=$('impPass').value;if(!pass){$('impMsg').innerHTML='<div class="err">This file is encrypted — enter its password.</div>';return;}
+      var dec='';try{dec=C.AES.decrypt(obj.cipher,pass).toString(C.enc.Utf8);}catch(e){dec='';}
+      if(!dec){$('impMsg').innerHTML='<div class="err">Wrong password, or the file is damaged.</div>';return;}
+      try{data=JSON.parse(dec).data;}catch(e){$('impMsg').innerHTML='<div class="err">Could not read the decrypted backup.</div>';return;}
+    } else { data=obj.data; }
+    if(!data||typeof data!=='object'){$('impMsg').innerHTML='<div class="err">Backup contains no data.</div>';return;}
+    var keys=Object.keys(data).filter(isData);
+    if(!confirm('Restore '+keys.length+' items'+($('impMode').value==='replace'?' and REPLACE existing app data':'')+'? This overwrites matching data on this device.'))return;
+    if($('impMode').value==='replace'){
+      var rm=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(isData(k))rm.push(k);}
+      rm.forEach(function(k){try{localStorage.removeItem(k);}catch(e){}});
+    }
+    var n=0;keys.forEach(function(k){try{localStorage.setItem(k,data[k]);n++;}catch(e){}});
+    $('impMsg').innerHTML='<div class="ok">Restored '+n+' items. Your data is now on this device.</div>';
+    renderSummary();
+  };
+  reader.readAsText(f);
+});
+
+renderSummary();
+</script>
+
+<div id="hs-nav">
+<a id="hs-back" href="#" title="Go back" onclick="if(history.length>1){history.back();}else{location.href='index.html';}return false;">‹ Back</a>
+<a id="hs-home" href="index.html" title="Main menu">⌂ Menu</a>
+</div>
+<style id="hs-nav-css">#hs-nav{position:fixed;top:10px;right:14px;z-index:99999;display:flex;gap:8px}
+#hs-nav a{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.95);color:#16324a;font-family:'DM Sans',-apple-system,'Segoe UI',Roboto,system-ui,Arial,sans-serif;font-weight:700;font-size:13px;line-height:1;padding:9px 14px;border-radius:22px;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.22);border:1px solid rgba(0,0,0,.06)}
+#hs-nav a:hover{background:#fff}#hs-home{background:#16324a;color:#fff;border-color:#16324a}
+@media print{#hs-nav{display:none!important}}</style>
+</body>
+</html>

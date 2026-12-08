@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Health Sentinel">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="ios.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Observed Task Assessment — Health Sentinel</title>
+<link rel="stylesheet" href="lite.css">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="auth.css">
+<style>
+  label{display:block;font-size:12.5px;font-weight:700;color:var(--mut);margin:10px 0 4px}
+  input[type=text],input[type=date],input[type=number],select,textarea{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font-size:15px;font-family:inherit;background:var(--field);color:var(--ink);min-height:44px}
+  textarea{min-height:70px}
+  .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.g2>*{min-width:0}
+  .crumb{font-size:12.5px;color:var(--mut);margin-top:12px}.crumb a{color:var(--teal);font-weight:700;cursor:pointer}
+  .seg{display:flex;gap:6px;flex-wrap:wrap}
+  .seg button{flex:1;min-height:44px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;font-weight:800;font-family:inherit;cursor:pointer;font-size:13.5px;padding:6px}
+  .seg button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+  .dom{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;background:var(--surface)}
+  .dom .n{font-weight:800}
+  .scale{display:grid;gap:4px;margin-top:8px}
+  .scale button{min-height:40px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:9px;font-weight:800;font-family:inherit;cursor:pointer;font-size:14px;padding:0}
+  .scale button.lo.on{background:#e8a48f;border-color:#e8a48f;color:#fff}
+  .scale button.mid.on{background:#5fa79c;border-color:#5fa79c;color:#fff}
+  .scale button.hi.on{background:var(--teal);border-color:var(--teal);color:#fff}
+  .scale button.na{font-size:11.5px;font-weight:700}
+  .scale button.na.on{background:#9aa9a5;border-color:#9aa9a5;color:#fff}
+  .band{display:flex;justify-content:space-between;font-size:11px;color:var(--mut);margin-top:3px}
+  .tblwrap{overflow-x:auto;margin-top:8px;border:1px solid var(--line);border-radius:12px}
+  table.rt{width:100%;border-collapse:collapse;font-size:13px}
+  table.rt th{background:var(--teal);color:#fff;padding:7px 8px;font-size:11.5px;text-align:left}
+  table.rt td{border-top:1px solid var(--line);padding:7px 8px}
+  table.rt td.n{text-align:right;font-variant-numeric:tabular-nums}
+  .bar{height:8px;border-radius:5px;background:var(--teal-l);overflow:hidden;min-width:60px}.bar i{display:block;height:100%;background:var(--teal)}
+  .bar.lo i{background:#e8a48f}
+  .tag{display:inline-block;font-size:11px;font-weight:800;border-radius:6px;padding:1px 7px;background:var(--teal-l);color:var(--accent-ink)}
+  #printArea{display:none}
+  @media print{.wrap,.appbar{display:none!important}#printArea{display:block;font-size:12.5px;color:#000}
+    #printArea table{border-collapse:collapse;width:100%;margin-top:6px}#printArea th,#printArea td{border:1px solid #999;padding:4px 6px;text-align:left}#printArea h2{margin:0 0 2px}#printArea h4{margin:12px 0 4px}}
+</style>
+<script src="crypto-js.js"></script>
+<script src="auth.js"></script>
+<script src="lite.js"></script>
+<script src="hsui.js"></script>
+<link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="lite-theme.css">
+<script src="lite-ui.js" defer></script>
+</head>
+<body>
+<div class="appbar"><a class="back" href="index.html">←</a><h1>Observed Task Assessment</h1></div>
+<div class="wrap" id="app"></div>
+<div id="printArea"></div>
+<script>
+(function () {
+  'use strict';
+  var $ = HSL.$, esc = HSL.esc, KEY = 'hs_observe_v1';
+  /* Two ready-made forms for workplace-style direct observation, worded for any field.
+     "Observed performance" follows the Mini-CEX pattern (9-point scale);
+     "Practical task" follows the DOPS pattern (6-point scale). */
+  var FORMS = {
+    perf: { name: 'Observed performance (Mini-CEX style)', max: 9, bands: ['Below expectations', 'Meets expectations', 'Above expectations'],
+      domains: ['Preparation and planning', 'Communication with the people involved', 'Knowledge applied to the task', 'Skill and technique', 'Judgement and decision-making', 'Professional conduct', 'Organisation and use of time', 'Overall performance'] },
+    task: { name: 'Practical task (DOPS style)', max: 6, bands: ['Below expectations', 'Borderline / meets', 'Above expectations'],
+      domains: ['Understands the task and its purpose', 'Prepares and checks before starting', 'Explains the task to those involved', 'Technical ability', 'Follows safety and good practice', 'Seeks help when needed', 'Completes and records the task properly', 'Communication and teamwork', 'Overall ability'] }
+  };
+  var DB = HSL.load(KEY, { items: [], custom: null }), cur = null, view = 'list', learnerF = '';
+  function save() { HSL.save(KEY, DB); }
+  function get(id) { return DB.items.filter(function (x) { return x.id === id; })[0]; }
+  function form(a) { return a.form === 'custom' && DB.custom ? DB.custom : FORMS[a.form] || FORMS.perf; }
+  function go(id, v) { cur = id; view = v || (id ? 'edit' : 'list'); render(); window.scrollTo(0, 0); }
+  function band(f, v) { if (v == null || v === 'na') return ''; var t = f.max / 3; return v <= t ? 'lo' : v <= 2 * t ? 'mid' : 'hi'; }
+  function overall(a) {
+    var f = form(a), last = f.domains.length - 1, v = a.r[last];
+    if (typeof v === 'number') return v;
+    var xs = a.r.filter(function (x) { return typeof x === 'number'; });
+    return xs.length ? xs.reduce(function (p, q) { return p + q; }, 0) / xs.length : null;
+  }
+  function fmt(x) { return x == null ? '—' : (Math.round(x * 10) / 10).toString(); }
+  function learners() { var o = {}; DB.items.forEach(function (a) { if (a.learner) o[a.learner] = 1; }); return Object.keys(o).sort(); }
+
+  function render() {
+    var a = cur ? get(cur) : null;
+    $('app').innerHTML = view === 'learner' ? learnerView() : view === 'forms' ? formsView() : a ? editor(a) : list();
+    bind(a);
+  }
+  function list() {
+    var ls = learners(), items = DB.items.filter(function (a) { return !learnerF || a.learner === learnerF; }).sort(function (x, y) { return (y.date || '').localeCompare(x.date || '') || y.updated - x.updated; });
+    var h = '<div class="sec"><h3>Observations<button class="btn sm" id="newA">+ New</button></h3>' +
+      '<div class="note" style="margin-top:0">Watch a learner do a real task, rate it on a short form, and give feedback on the spot. Repeated observations show progress over time.</div>';
+    if (ls.length) h += '<div class="g2" style="margin-top:10px"><select id="lf"><option value="">All learners</option>' + ls.map(function (l) { return '<option' + (l === learnerF ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('') + '</select>' +
+      '<button class="btn ghost" id="lv"' + (learnerF ? '' : ' disabled') + '>Learner progress</button></div>';
+    if (!items.length) h += '<div class="empty">No observations yet.</div>';
+    else h += '<div class="list" style="margin-top:10px">' + items.map(function (a) {
+      var o = overall(a), f = form(a);
+      return '<div class="item" onclick="OB.go(\'' + a.id + '\')"><div class="t">' + esc(a.learner || 'Unnamed learner') + ' <span class="tag">' + (o == null ? '—' : fmt(o) + '/' + f.max) + '</span></div>' +
+        '<div class="s">' + esc([HSL.fmtDate(a.date), a.task, a.assessor, a.form === 'task' ? 'Practical task' : a.form === 'custom' ? 'Own form' : 'Performance'].filter(Boolean).join(' · ')) + '</div></div>';
+    }).join('') + '</div>';
+    h += '<div class="actions"><button class="btn ghost" id="fv"><i class=ti-settings aria-hidden=true></i> Your own form</button><button class="btn ghost" id="csv"><i class=ti-table aria-hidden=true></i> All (CSV)</button></div></div>';
+    return h;
+  }
+  function editor(a) {
+    var f = form(a), cols = f.max <= 6 ? f.max + 1 : 5;
+    var h = '<div class="crumb"><a onclick="OB.go(null)">All observations</a> › ' + esc(a.learner || 'New') + '</div>';
+    h += '<div class="sec"><h3>Observation</h3>' +
+      '<label>Form</label><div class="seg" id="fm"><button data-f="perf" class="' + (a.form === 'perf' ? 'on' : '') + '">Performance</button><button data-f="task" class="' + (a.form === 'task' ? 'on' : '') + '">Practical task</button>' +
+      (DB.custom ? '<button data-f="custom" class="' + (a.form === 'custom' ? 'on' : '') + '">Own form</button>' : '') + '</div>' +
+      '<div class="g2"><div><label>Learner</label><input type="text" data-novoice class="fx" data-k="learner" list="dlL" value="' + esc(a.learner || '') + '"></div>' +
+      '<div><label>Assessor</label><input type="text" data-novoice class="fx" data-k="assessor" value="' + esc(a.assessor || '') + '"></div></div>' +
+      '<datalist id="dlL">' + learners().map(function (l) { return '<option value="' + esc(l) + '">'; }).join('') + '</datalist>' +
+      '<label>Task observed</label><input type="text" class="fx" data-k="task" value="' + esc(a.task || '') + '" placeholder="e.g. Presenting a case summary, setting up equipment">' +
+      '<div class="g2"><div><label>Date</label><input type="date" class="fx" data-k="date" value="' + esc(a.date || '') + '"></div>' +
+      '<div><label>Setting</label><input type="text" data-novoice class="fx" data-k="setting" value="' + esc(a.setting || '') + '" placeholder="e.g. Lab, office, field"></div></div>' +
+      '<label>Difficulty of the task</label><div class="seg" id="cx">' + ['Low', 'Average', 'High'].map(function (c) { return '<button data-c="' + c + '" class="' + (a.complexity === c ? 'on' : '') + '">' + c + '</button>'; }).join('') + '</div>' +
+      '<div class="g2"><div><label>Minutes observing</label><input type="number" min="0" class="fx" data-k="obsMin" value="' + esc(a.obsMin || '') + '"></div>' +
+      '<div><label>Minutes on feedback</label><input type="number" min="0" class="fx" data-k="fbMin" value="' + esc(a.fbMin || '') + '"></div></div></div>';
+    h += '<div class="sec"><h3>Ratings <span style="font-size:12px;color:var(--mut);font-weight:600">1–' + f.max + '</span></h3>';
+    f.domains.forEach(function (d, i) {
+      var v = a.r[i];
+      h += '<div class="dom"><div class="n">' + esc(d) + '</div><div class="scale" style="grid-template-columns:repeat(' + (f.max <= 6 ? f.max + 1 : 10) + ',minmax(0,1fr))" data-i="' + i + '">';
+      for (var k = 1; k <= f.max; k++) h += '<button data-v="' + k + '" class="' + band(f, k) + (v === k ? ' on' : '') + '">' + k + '</button>';
+      h += '<button data-v="na" class="na' + (v === 'na' ? ' on' : '') + '">N/A</button></div>' +
+        '<div class="band"><span>' + esc(f.bands[0]) + '</span><span>' + esc(f.bands[1]) + '</span><span>' + esc(f.bands[2]) + '</span></div></div>';
+    });
+    h += '</div>';
+    h += '<div class="sec"><h3>Feedback</h3><label>What went well</label><textarea class="fx" data-k="good">' + esc(a.good || '') + '</textarea>' +
+      '<label>What could be better</label><textarea class="fx" data-k="better">' + esc(a.better || '') + '</textarea>' +
+      '<label>Agreed action for next time</label><textarea class="fx" data-k="action">' + esc(a.action || '') + '</textarea>' +
+      '<div class="g2"><div><label>Learner satisfaction (1–10)</label><input type="number" min="1" max="10" class="fx" data-k="lSat" value="' + esc(a.lSat || '') + '"></div>' +
+      '<div><label>Assessor satisfaction (1–10)</label><input type="number" min="1" max="10" class="fx" data-k="aSat" value="' + esc(a.aSat || '') + '"></div></div></div>';
+    h += '<div class="sec"><div class="actions" style="margin-top:0"><button class="btn" id="done"><i class=ti-check aria-hidden=true></i> Save</button>' +
+      '<button class="btn ghost" id="wa"><i class=ti-brand-whatsapp aria-hidden=true></i> Send feedback</button><button class="btn ghost" id="pr"><i class=ti-printer aria-hidden=true></i> Print</button>' +
+      '<button class="btn dang" id="del"><i class=ti-trash aria-hidden=true></i> Delete</button></div></div>';
+    return h;
+  }
+  function learnerView() {
+    var items = DB.items.filter(function (a) { return a.learner === learnerF; }).sort(function (x, y) { return (x.date || '').localeCompare(y.date || ''); });
+    var h = '<div class="crumb"><a onclick="OB.go(null)">All observations</a> › ' + esc(learnerF) + '</div>';
+    h += '<div class="sec"><h3>' + esc(learnerF) + ' — ' + items.length + ' observation(s)</h3><div class="tblwrap"><table class="rt"><thead><tr><th>Date</th><th>Task</th><th>Form</th><th>Overall</th></tr></thead><tbody>' +
+      items.map(function (a) { var f = form(a), o = overall(a); return '<tr onclick="OB.go(\'' + a.id + '\')" style="cursor:pointer"><td>' + esc(HSL.fmtDate(a.date)) + '</td><td>' + esc(a.task || '') + '</td><td>' + (a.form === 'task' ? 'Task' : a.form === 'custom' ? 'Own' : 'Perf.') + '</td><td class="n">' + fmt(o) + '/' + f.max + '</td></tr>'; }).join('') +
+      '</tbody></table></div></div>';
+    ['perf', 'task', 'custom'].forEach(function (k) {
+      var set = items.filter(function (a) { return a.form === k; }); if (!set.length) return;
+      var f = k === 'custom' ? DB.custom : FORMS[k]; if (!f) return;
+      h += '<div class="sec"><h3>' + esc(f.name) + '</h3><div class="note" style="margin-top:0">Average per area across ' + set.length + ' observation(s); the weakest areas are where to focus.</div><div class="tblwrap"><table class="rt"><tbody>' +
+        f.domains.map(function (d, i) {
+          var xs = set.map(function (a) { return a.r[i]; }).filter(function (x) { return typeof x === 'number'; });
+          var m = xs.length ? xs.reduce(function (p, q) { return p + q; }, 0) / xs.length : null;
+          return '<tr><td>' + esc(d) + '</td><td style="width:35%"><div class="bar' + (m != null && m <= f.max / 3 ? ' lo' : '') + '"><i style="width:' + (m == null ? 0 : m * 100 / f.max) + '%"></i></div></td><td class="n">' + fmt(m) + '</td></tr>';
+        }).join('') + '</tbody></table></div></div>';
+    });
+    var acts = items.filter(function (a) { return (a.action || '').trim(); }).slice(-3).reverse();
+    if (acts.length) h += '<div class="sec"><h3>Latest agreed actions</h3>' + acts.map(function (a) { return '<div class="note" style="margin-top:6px"><b>' + esc(HSL.fmtDate(a.date)) + ':</b> ' + esc(a.action) + '</div>'; }).join('') + '</div>';
+    return h;
+  }
+  function formsView() {
+    var c = DB.custom || { name: 'Own form', max: 5, bands: ['Needs work', 'Adequate', 'Strong'], domains: ['', '', '', 'Overall'] };
+    return '<div class="crumb"><a onclick="OB.go(null)">All observations</a> › Your own form</div><div class="sec"><h3>Your own form</h3>' +
+      '<div class="note" style="margin-top:0">Make a form for any observed task. Put "Overall" last — it is used as the overall score.</div>' +
+      '<label>Form name</label><input type="text" id="cName" value="' + esc(c.name) + '">' +
+      '<div class="g2"><div><label>Scale (1 to …)</label><select id="cMax">' + [4, 5, 6, 7, 9, 10].map(function (n) { return '<option' + (c.max === n ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></div><div></div></div>' +
+      '<label>Areas to rate (one per line)</label><textarea id="cDom" style="min-height:160px">' + esc(c.domains.join('\n')) + '</textarea>' +
+      '<label>Words for low / middle / high scores</label><div class="g2" style="grid-template-columns:repeat(3,minmax(0,1fr))"><input type="text" id="cB0" value="' + esc(c.bands[0]) + '"><input type="text" id="cB1" value="' + esc(c.bands[1]) + '"><input type="text" id="cB2" value="' + esc(c.bands[2]) + '"></div>' +
+      '<div class="actions"><button class="btn" id="cSave">Save form</button></div></div>';
+  }
+  function fbText(a) {
+    var f = form(a), o = overall(a), lines = ['FEEDBACK — ' + (a.task || 'observed task'), [a.learner, HSL.fmtDate(a.date), a.assessor ? 'Assessor: ' + a.assessor : ''].filter(Boolean).join(' · '), 'Overall: ' + fmt(o) + ' / ' + f.max, ''];
+    f.domains.forEach(function (d, i) { var v = a.r[i]; if (v != null) lines.push('• ' + d + ': ' + (v === 'na' ? 'not observed' : v + '/' + f.max)); });
+    if (a.good) lines.push('', 'Went well: ' + a.good);
+    if (a.better) lines.push('Could be better: ' + a.better);
+    if (a.action) lines.push('Agreed action: ' + a.action);
+    return lines.join('\n');
+  }
+  function bind(a) {
+    if (view === 'list') {
+      $('newA').onclick = function () {
+        var n = { id: HSL.uid(), form: 'perf', learner: learnerF || '', date: HSL.today(), r: [], created: Date.now(), updated: Date.now() };
+        DB.items.push(n); save(); go(n.id, 'edit');
+      };
+      if ($('lf')) $('lf').onchange = function () { learnerF = this.value; render(); };
+      if ($('lv')) $('lv').onclick = function () { if (learnerF) go(null, 'learner'); };
+      $('fv').onclick = function () { go(null, 'forms'); };
+      $('csv').onclick = function () {
+        var lines = [['Date', 'Learner', 'Assessor', 'Form', 'Task', 'Setting', 'Difficulty', 'Area', 'Score', 'Scale max', 'Went well', 'Could be better', 'Agreed action']];
+        DB.items.forEach(function (x) { var f = form(x); f.domains.forEach(function (d, i) { lines.push([x.date, x.learner, x.assessor, f.name, x.task, x.setting, x.complexity, d, x.r[i] == null ? '' : x.r[i], f.max, i ? '' : x.good, i ? '' : x.better, i ? '' : x.action]); }); });
+        var csv = lines.map(function (l) { return l.map(function (c) { c = String(c == null ? '' : c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\n');
+        HSL.download('Observed task assessments ' + HSL.today() + '.csv', '﻿' + csv, 'text/csv');
+      };
+      return;
+    }
+    if (view === 'forms') {
+      $('cSave').onclick = function () {
+        var doms = $('cDom').value.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+        if (doms.length < 2) return HSL.toast('Add at least two areas');
+        DB.custom = { name: $('cName').value.trim() || 'Own form', max: +$('cMax').value, bands: [$('cB0').value, $('cB1').value, $('cB2').value], domains: doms };
+        save(); HSL.toast('Form saved — choose "Own form" on a new observation'); go(null);
+      };
+      return;
+    }
+    if (view !== 'edit' || !a) return;
+    function touch() { a.updated = Date.now(); clearTimeout(window.__ob); window.__ob = setTimeout(save, 400); }
+    Array.prototype.forEach.call(document.querySelectorAll('.fx'), function (el) { el.addEventListener('input', function () { a[el.getAttribute('data-k')] = el.value; touch(); }); });
+    Array.prototype.forEach.call($('fm').querySelectorAll('button'), function (b) {
+      b.onclick = function () {
+        if (a.form === b.getAttribute('data-f')) return;
+        var sw = function () { a.form = b.getAttribute('data-f'); a.r = []; save(); render(); };
+        if (a.r.some(function (x) { return x != null; })) HSUI.confirm({ title: 'Change the form?', message: 'Ratings already given will be cleared.', ok: 'Change' }).then(function (y) { if (y) sw(); });
+        else sw();
+      };
+    });
+    Array.prototype.forEach.call($('cx').querySelectorAll('button'), function (b) { b.onclick = function () { a.complexity = b.getAttribute('data-c'); save(); render(); }; });
+    Array.prototype.forEach.call(document.querySelectorAll('.scale'), function (g) {
+      Array.prototype.forEach.call(g.querySelectorAll('button'), function (b) {
+        b.onclick = function () {
+          var v = b.getAttribute('data-v'); a.r[+g.getAttribute('data-i')] = v === 'na' ? 'na' : +v;
+          Array.prototype.forEach.call(g.querySelectorAll('button'), function (x) { x.classList.toggle('on', x === b); }); HSL.haptic(); touch();
+        };
+      });
+    });
+    $('done').onclick = function () { if (!(a.learner || '').trim()) return HSL.toast('Add the learner\'s name'); save(); HSL.toast('Saved'); go(null); };
+    $('wa').onclick = function () { HSL.whatsapp(fbText(a)); };
+    $('pr').onclick = function () {
+      var f = form(a);
+      $('printArea').innerHTML = '<h2>' + esc(f.name) + '</h2><div>' + esc([a.learner, a.assessor ? 'Assessor: ' + a.assessor : '', HSL.fmtDate(a.date), a.setting, a.complexity ? 'Difficulty: ' + a.complexity : ''].filter(Boolean).join(' · ')) + '</div>' +
+        '<div><b>Task:</b> ' + esc(a.task || '') + '</div><table><tr><th>Area</th><th>Score (1–' + f.max + ')</th></tr>' +
+        f.domains.map(function (d, i) { var v = a.r[i]; return '<tr><td>' + esc(d) + '</td><td>' + (v == null ? '' : v === 'na' ? 'Not observed' : v) + '</td></tr>'; }).join('') + '</table>' +
+        (a.good ? '<h4>What went well</h4><div>' + esc(a.good) + '</div>' : '') + (a.better ? '<h4>What could be better</h4><div>' + esc(a.better) + '</div>' : '') +
+        (a.action ? '<h4>Agreed action</h4><div>' + esc(a.action) + '</div>' : '') +
+        '<p>Time observing: ' + esc(a.obsMin || '—') + ' min · Feedback: ' + esc(a.fbMin || '—') + ' min · Learner satisfaction: ' + esc(a.lSat || '—') + '/10 · Assessor satisfaction: ' + esc(a.aSat || '—') + '/10</p>' +
+        '<p>Learner signature: ______________ &nbsp; Assessor signature: ______________</p>';
+      setTimeout(function () { window.print(); }, 100);
+    };
+    $('del').onclick = function () { var at = DB.items.indexOf(a); DB.items.splice(at, 1); save(); go(null); HSL.undo('Observation deleted', function () { DB.items.splice(at, 0, a); save(); go(a.id); }); };
+  }
+  window.OB = { go: go };
+  window.addEventListener('pagehide', save);
+  render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Health Sentinel">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="ios.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Station Exam (OSPE) — Health Sentinel</title>
+<link rel="stylesheet" href="lite.css">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="auth.css">
+<style>
+  label{display:block;font-size:12.5px;font-weight:700;color:var(--mut);margin:10px 0 4px}
+  input[type=text],input[type=date],input[type=number],select,textarea{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font-size:15px;font-family:inherit;background:var(--field);color:var(--ink);min-height:44px}
+  textarea{min-height:70px}
+  .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.g2>*{min-width:0}
+  .crumb{font-size:12.5px;color:var(--mut);margin-top:12px}.crumb a{color:var(--teal);font-weight:700;cursor:pointer}
+  .xbtn{border:none;background:#fdecec;color:var(--red);border-radius:9px;height:40px;width:40px;font-weight:800;cursor:pointer;flex:0 0 40px}
+  .st{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:10px;background:var(--surface)}
+  .st .head{display:flex;gap:8px;align-items:center}
+  .st .head input{flex:1}
+  .it{display:grid;grid-template-columns:minmax(0,1fr) 62px 40px;gap:6px;align-items:center;margin-top:6px}
+  .it.crit input[type=text]{border-color:#e8a48f;background:#fff6f2}
+  .critl{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--mut);margin:2px 0 0 2px}
+  .critl input{width:18px;height:18px;accent-color:#c0392b}
+  /* scoring screen: big, thumb-friendly controls */
+  .q{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;background:var(--surface)}
+  .q .tx{font-weight:700}
+  .q .tx .c{color:#c0392b;font-size:11.5px;font-weight:800;margin-left:6px}
+  .seg3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+  .seg3 button,.seg5 button{min-height:44px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;font-weight:800;font-family:inherit;cursor:pointer;font-size:13.5px}
+  .seg3 button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+  .seg3 button.on.no{background:#c0392b;border-color:#c0392b}
+  .seg3 button.on.half{background:#b9770e;border-color:#b9770e}
+  .seg5{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+  .seg5 button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+  .score{position:sticky;bottom:0;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:12px;display:flex;align-items:center;gap:10px;box-shadow:0 -4px 14px rgba(0,0,0,.06)}
+  .score .big{font-size:22px;font-weight:900;color:var(--teal-d)}
+  .score .big.fail{color:#c0392b}
+  .score .sub{font-size:12px;color:var(--mut);flex:1}
+  .tblwrap{overflow-x:auto;margin-top:8px;border:1px solid var(--line);border-radius:12px}
+  table.rt{width:100%;border-collapse:collapse;font-size:13px}
+  table.rt th{background:var(--teal);color:#fff;padding:7px 8px;font-size:11.5px;text-align:center}
+  table.rt th:first-child,table.rt td:first-child{text-align:left}
+  table.rt td{border-top:1px solid var(--line);padding:7px 8px;text-align:center;font-variant-numeric:tabular-nums}
+  .pass{color:#1e7d52;font-weight:800}.fail{color:#c0392b;font-weight:800}
+  .done{background:#dff3e6;color:#1e7d52;border-radius:6px;padding:1px 6px;font-size:11px;font-weight:800;margin-left:6px}
+  #printArea{display:none}
+  @media print{.wrap,.appbar{display:none!important}#printArea{display:block;font-size:12.5px;color:#000}
+    #printArea table{border-collapse:collapse;width:100%;margin-top:6px}#printArea th,#printArea td{border:1px solid #999;padding:4px 6px;text-align:left}
+    #printArea h2{margin:0 0 2px}#printArea h4{margin:12px 0 4px}.pb{page-break-before:always}}
+</style>
+<script src="crypto-js.js"></script>
+<script src="auth.js"></script>
+<script src="lite.js"></script>
+<script src="hsui.js"></script>
+<link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="lite-theme.css">
+<script src="lite-ui.js" defer></script>
+</head>
+<body>
+<div class="appbar"><a class="back" href="index.html">←</a><h1>Station Exam (OSPE)</h1></div>
+<div class="wrap" id="app"></div>
+<div id="printArea"></div>
+<script>
+(function () {
+  'use strict';
+  var $ = HSL.$, esc = HSL.esc, KEY = 'hs_stations_v1';
+  var DB = HSL.load(KEY, { items: [] }), cur = null, view = 'setup', scoreSt = 0, scoreCand = null;
+  var GLOBAL = ['Clear fail', 'Borderline', 'Clear pass', 'Good', 'Excellent'];
+  function save() { HSL.save(KEY, DB); }
+  function get(id) { return DB.items.filter(function (x) { return x.id === id; })[0]; }
+  function go(id, v) { cur = id; view = v || 'setup'; render(); window.scrollTo(0, 0); }
+  function maxOf(st) { return st.items.reduce(function (a, it) { return a + (+it.marks || 0); }, 0); }
+  function res(e, cid, si) { return (e.results[cid] || {})[e.stations[si].id]; }
+  function stScore(st, r) {
+    if (!r) return null;
+    var got = st.items.reduce(function (a, it) { var v = r.marks[it.id]; return a + (v === 'full' ? +it.marks : v === 'half' ? it.marks / 2 : 0); }, 0);
+    var critMiss = st.items.some(function (it) { return it.crit && r.marks[it.id] !== 'full'; });
+    var max = maxOf(st);
+    return { got: got, max: max, pct: max ? got * 100 / max : 0, crit: critMiss, global: r.global };
+  }
+  function fmt(x) { return (Math.round(x * 10) / 10).toString(); }
+
+  function render() {
+    var e = cur ? get(cur) : null;
+    $('app').innerHTML = !e ? list() : (view === 'score' ? scoring(e) : view === 'results' ? results(e) : setup(e));
+    bind(e);
+  }
+  function list() {
+    var h = '<div class="sec"><h3>Station exams<button class="btn sm" id="newE">+ New</button></h3>';
+    if (!DB.items.length) return h + '<div class="empty">Set up an objective, structured practical exam: each station has a task and a checklist. Score candidates on your phone, then see results, pass/fail and which checklist items were hard.</div></div>';
+    return h + '<div class="list">' + DB.items.slice().sort(function (a, b) { return b.updated - a.updated; }).map(function (e) {
+      var nScored = Object.keys(e.results || {}).length;
+      return '<div class="item" onclick="SE.go(\'' + e.id + '\')"><div class="t">' + esc(e.name || 'Untitled exam') + '</div><div class="s">' +
+        esc([HSL.fmtDate(e.date), e.batch, e.stations.length + ' station(s)', e.cands.length + ' candidate(s)', nScored + ' scored'].filter(Boolean).join(' · ')) + '</div></div>';
+    }).join('') + '</div></div>';
+  }
+  function nav(e) {
+    return '<div class="crumb"><a onclick="SE.go(null)">All exams</a> › ' + esc(e.name || 'Untitled') + '</div>' +
+      '<div class="tabs"><button class="tab' + (view === 'setup' ? ' on' : '') + '" onclick="SE.go(\'' + e.id + '\',\'setup\')"><i class=ti-settings aria-hidden=true></i> Set up</button>' +
+      '<button class="tab' + (view === 'score' ? ' on' : '') + '" onclick="SE.go(\'' + e.id + '\',\'score\')"><i class=ti-checkbox aria-hidden=true></i> Score</button>' +
+      '<button class="tab' + (view === 'results' ? ' on' : '') + '" onclick="SE.go(\'' + e.id + '\',\'results\')"><i class=ti-chart-bar aria-hidden=true></i> Results</button></div>';
+  }
+  function setup(e) {
+    var h = nav(e);
+    h += '<div class="sec"><h3>Exam</h3><label>Name</label><input type="text" class="fx" data-k="name" value="' + esc(e.name || '') + '" placeholder="e.g. Practical exam — Module 2">' +
+      '<div class="g2"><div><label>Date</label><input type="date" class="fx" data-k="date" value="' + esc(e.date || '') + '"></div>' +
+      '<div><label>Batch / class</label><input type="text" data-novoice class="fx" data-k="batch" value="' + esc(e.batch || '') + '"></div></div>' +
+      '<div class="g2"><div><label>Pass mark (% of total)</label><input type="number" min="0" max="100" class="fx" data-k="pass" value="' + esc(e.pass) + '"></div>' +
+      '<div><label>Missing a critical step</label><select class="fx" data-k="critRule"><option value="fail"' + (e.critRule !== 'flag' ? ' selected' : '') + '>Fails that station</option><option value="flag"' + (e.critRule === 'flag' ? ' selected' : '') + '>Only flagged</option></select></div></div></div>';
+    h += '<div class="sec"><h3>Stations<button class="btn sm ghost" id="addSt">+ Station</button></h3>';
+    e.stations.forEach(function (st, si) {
+      h += '<div class="st" data-si="' + si + '"><div class="head"><b style="color:var(--teal-d)">' + (si + 1) + '</b><input type="text" data-novoice class="stx" data-k="title" value="' + esc(st.title || '') + '" placeholder="Station title"><button class="xbtn" data-dst="' + si + '">✕</button></div>' +
+        '<div class="g2" style="grid-template-columns:110px minmax(0,1fr)"><div><label>Minutes</label><input type="number" min="1" class="stx" data-k="min" value="' + esc(st.min || '') + '"></div>' +
+        '<div><label>Marks</label><div style="padding:12px 2px;font-weight:800">' + maxOf(st) + '</div></div></div>' +
+        '<label>Task for the candidate</label><textarea class="stx" data-k="task" placeholder="What the candidate is asked to do at this station">' + esc(st.task || '') + '</textarea>' +
+        '<label>Examiner checklist</label>' +
+        st.items.map(function (it, ii) {
+          return '<div class="it' + (it.crit ? ' crit' : '') + '"><input type="text" data-novoice class="itx" data-ii="' + ii + '" data-k="text" value="' + esc(it.text || '') + '" placeholder="Step or element ' + (ii + 1) + '">' +
+            '<input type="number" min="0" step="0.5" class="itx" data-ii="' + ii + '" data-k="marks" value="' + esc(it.marks) + '" title="Marks">' +
+            '<button class="xbtn" data-dit="' + ii + '">✕</button></div>' +
+            '<label class="critl"><input type="checkbox" class="itc" data-ii="' + ii + '"' + (it.crit ? ' checked' : '') + '> Critical step (must be done fully)</label>';
+        }).join('') +
+        '<div class="actions" style="margin-top:8px"><button class="btn sm ghost" data-addit="' + si + '">+ Checklist item</button></div></div>';
+    });
+    if (!e.stations.length) h += '<div class="empty">No stations yet.</div>';
+    h += '</div>';
+    h += '<div class="sec"><h3>Candidates</h3><label>One per line — name, roll number, or both</label><textarea id="cands" style="min-height:120px" placeholder="01 Anita Rao&#10;02 Rahul Menon">' + esc(e.cands.map(function (c) { return c.name; }).join('\n')) + '</textarea>' +
+      '<div class="actions"><button class="btn sm" id="saveC">Save candidates</button></div><div class="note">' + e.cands.length + ' candidate(s). Scores already given stay with each name.</div></div>';
+    h += '<div class="sec"><div class="actions" style="margin-top:0"><button class="btn ghost" id="prSheet"><i class=ti-printer aria-hidden=true></i> Print checklists</button><button class="btn ghost" id="dup"><i class=ti-files aria-hidden=true></i> Copy exam (no scores)</button><button class="btn dang" id="del"><i class=ti-trash aria-hidden=true></i> Delete</button></div></div>';
+    return h;
+  }
+  function scoring(e) {
+    var h = nav(e);
+    if (!e.stations.length || !e.cands.length) return h + '<div class="sec"><div class="empty">Add stations and candidates in <b>Set up</b> first.</div></div>';
+    if (scoreSt >= e.stations.length) scoreSt = 0;
+    var st = e.stations[scoreSt];
+    if (!scoreCand || !e.cands.some(function (c) { return c.id === scoreCand; })) scoreCand = e.cands[0].id;
+    var r = (e.results[scoreCand] || {})[st.id] || { marks: {}, global: null, note: '' };
+    h += '<div class="sec"><div class="g2"><div><label>Station</label><select id="pSt">' + e.stations.map(function (s, i) { return '<option value="' + i + '"' + (i === scoreSt ? ' selected' : '') + '>' + (i + 1) + '. ' + esc(s.title || 'Station') + '</option>'; }).join('') + '</select></div>' +
+      '<div><label>Candidate</label><select id="pCand">' + e.cands.map(function (c) { var d = (e.results[c.id] || {})[st.id]; return '<option value="' + c.id + '"' + (c.id === scoreCand ? ' selected' : '') + '>' + (d ? '✓ ' : '') + esc(c.name) + '</option>'; }).join('') + '</select></div></div>' +
+      (st.task ? '<div class="note"><b>Task:</b> ' + esc(st.task) + '</div>' : '') + '</div>';
+    st.items.forEach(function (it) {
+      var v = r.marks[it.id];
+      h += '<div class="q"><div class="tx">' + esc(it.text || 'Item') + ' <span style="color:var(--mut);font-weight:600">(' + it.marks + ')</span>' + (it.crit ? '<span class="c">CRITICAL</span>' : '') + '</div>' +
+        '<div class="seg3" data-it="' + it.id + '"><button data-v="full" class="' + (v === 'full' ? 'on' : '') + '">Done</button><button data-v="half" class="half' + (v === 'half' ? ' on' : '') + '">Partly</button><button data-v="none" class="no' + (v === 'none' ? ' on' : '') + '">Not done</button></div></div>';
+    });
+    h += '<div class="sec"><label style="margin-top:0">Examiner\'s overall impression</label><div class="seg5" id="glob">' + GLOBAL.map(function (g, i) { return '<button data-g="' + i + '" class="' + (r.global === i ? 'on' : '') + '">' + g.replace('Clear ', '') + '</button>'; }).join('') + '</div>' +
+      '<div class="note">Used to suggest a fair pass mark for each station (the average score of "Borderline" candidates).</div>' +
+      '<label>Comment for the candidate (optional)</label><textarea id="pNote">' + esc(r.note || '') + '</textarea></div>';
+    var sc = stScore(st, r), fail = sc && ((sc.crit && e.critRule !== 'flag'));
+    h += '<div class="score"><div class="big' + (fail ? ' fail' : '') + '" id="pBig">' + fmt(sc.got) + ' / ' + sc.max + '</div><div class="sub" id="pSub">' + fmt(sc.pct) + '%' + (sc.crit ? ' · critical step missed' : '') + '</div>' +
+      '<button class="btn" id="pNext">Save &amp; next</button></div>';
+    return h;
+  }
+  function results(e) {
+    var h = nav(e);
+    if (!e.stations.length || !e.cands.length) return h + '<div class="sec"><div class="empty">Nothing to show yet.</div></div>';
+    var pass = +e.pass || 50, rows = '', passN = 0, scoredN = 0;
+    var totMax = e.stations.reduce(function (a, s) { return a + maxOf(s); }, 0);
+    e.cands.forEach(function (c) {
+      var got = 0, n = 0, critFail = false, cells = e.stations.map(function (st, si) {
+        var s = stScore(st, res(e, c.id, si)); if (!s) return '<td style="color:var(--mut)">—</td>';
+        n++; got += s.got; if (s.crit && e.critRule !== 'flag') critFail = true;
+        return '<td class="' + (s.crit ? 'fail' : '') + '">' + fmt(s.pct) + '%</td>';
+      }).join('');
+      var pct = totMax ? got * 100 / totMax : 0, complete = n === e.stations.length, ok = complete && pct >= pass && !critFail;
+      if (complete) { scoredN++; if (ok) passN++; }
+      rows += '<tr><td>' + esc(c.name) + '</td>' + cells + '<td><b>' + fmt(pct) + '%</b></td><td class="' + (!complete ? '' : ok ? 'pass' : 'fail') + '">' + (!complete ? n + '/' + e.stations.length : ok ? 'Pass' : critFail ? 'Fail*' : 'Fail') + '</td></tr>';
+    });
+    h += '<div class="sec"><h3>Candidates</h3><div class="note" style="margin-top:0">Pass mark ' + pass + '% of ' + totMax + ' marks' + (e.critRule !== 'flag' ? '; * = failed because a critical step was missed' : '') + '. ' + passN + ' of ' + scoredN + ' fully scored candidates passed.</div>' +
+      '<div class="tblwrap"><table class="rt"><thead><tr><th>Candidate</th>' + e.stations.map(function (s, i) { return '<th>S' + (i + 1) + '</th>'; }).join('') + '<th>Total</th><th>Result</th></tr></thead><tbody>' + rows + '</tbody></table></div></div>';
+    /* station statistics, with a borderline-group pass mark */
+    h += '<div class="sec"><h3>Stations</h3><div class="tblwrap"><table class="rt"><thead><tr><th>Station</th><th>Scored</th><th>Mean %</th><th>Lowest–highest</th><th>Suggested pass %</th></tr></thead><tbody>' +
+      e.stations.map(function (st, si) {
+        var all = [], bl = [];
+        e.cands.forEach(function (c) { var s = stScore(st, res(e, c.id, si)); if (s) { all.push(s.pct); if (s.global === 1) bl.push(s.pct); } });
+        var mean = all.length ? all.reduce(function (a, b) { return a + b; }, 0) / all.length : 0;
+        return '<tr><td>' + (si + 1) + '. ' + esc(st.title || 'Station') + '</td><td>' + all.length + '</td><td>' + (all.length ? fmt(mean) : '—') + '</td><td>' + (all.length ? fmt(Math.min.apply(null, all)) + '–' + fmt(Math.max.apply(null, all)) : '—') + '</td>' +
+          '<td>' + (bl.length ? fmt(bl.reduce(function (a, b) { return a + b; }, 0) / bl.length) + ' <span style="color:var(--mut)">(' + bl.length + ')</span>' : '—') + '</td></tr>';
+      }).join('') + '</tbody></table></div><div class="note">Suggested pass % = average score of candidates the examiner marked "Borderline" (borderline-group method). It needs a few borderline candidates to be useful.</div></div>';
+    /* item analysis: which steps were hard */
+    h += '<div class="sec"><h3>Checklist items</h3><div class="note" style="margin-top:0">% of candidates who did each step fully. Very low may mean unclear teaching or an unclear item; 100% may mean the item does not discriminate.</div>';
+    e.stations.forEach(function (st, si) {
+      h += '<label>' + (si + 1) + '. ' + esc(st.title || 'Station') + '</label><div class="tblwrap"><table class="rt"><tbody>' +
+        st.items.map(function (it) {
+          var n = 0, full = 0; e.cands.forEach(function (c) { var r = res(e, c.id, si); if (r) { n++; if (r.marks[it.id] === 'full') full++; } });
+          var p = n ? full * 100 / n : null;
+          return '<tr><td>' + esc(it.text || 'Item') + (it.crit ? ' <span class="fail" style="font-size:11px">critical</span>' : '') + '</td><td class="' + (p !== null && p < 40 ? 'fail' : '') + '">' + (p === null ? '—' : fmt(p) + '%') + '</td></tr>';
+        }).join('') + '</tbody></table></div>';
+    });
+    h += '</div><div class="sec"><div class="actions" style="margin-top:0"><button class="btn" id="rCsv"><i class=ti-table aria-hidden=true></i> Results (CSV)</button><button class="btn ghost" id="rFb"><i class=ti-printer aria-hidden=true></i> Print feedback sheets</button></div></div>';
+    return h;
+  }
+  function bind(e) {
+    if (!e) { $('newE').onclick = function () {
+      var n = { id: HSL.uid(), name: '', date: HSL.today(), batch: '', pass: 50, critRule: 'fail', stations: [], cands: [], results: {}, created: Date.now(), updated: Date.now() };
+      n.stations.push(newStation()); DB.items.push(n); save(); go(n.id, 'setup'); }; return; }
+    function touch() { e.updated = Date.now(); clearTimeout(window.__se); window.__se = setTimeout(save, 400); }
+    if (view === 'setup') {
+      Array.prototype.forEach.call(document.querySelectorAll('.fx'), function (el) { el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', function () { e[el.getAttribute('data-k')] = el.value; touch(); }); });
+      Array.prototype.forEach.call(document.querySelectorAll('.st'), function (box) {
+        var st = e.stations[+box.getAttribute('data-si')];
+        Array.prototype.forEach.call(box.querySelectorAll('.stx'), function (el) { el.addEventListener('input', function () { st[el.getAttribute('data-k')] = el.value; touch(); }); });
+        Array.prototype.forEach.call(box.querySelectorAll('.itx'), function (el) {
+          el.addEventListener('input', function () { var it = st.items[+el.getAttribute('data-ii')], k = el.getAttribute('data-k'); it[k] = k === 'marks' ? (+el.value || 0) : el.value; touch(); });
+          if (el.getAttribute('data-k') === 'marks') el.addEventListener('change', function () { save(); render(); });
+        });
+        Array.prototype.forEach.call(box.querySelectorAll('.itc'), function (el) { el.onchange = function () { st.items[+el.getAttribute('data-ii')].crit = el.checked; save(); render(); }; });
+        Array.prototype.forEach.call(box.querySelectorAll('[data-dit]'), function (b) { b.onclick = function () { st.items.splice(+b.getAttribute('data-dit'), 1); save(); render(); }; });
+        box.querySelector('[data-addit]').onclick = function () { st.items.push({ id: HSL.uid(), text: '', marks: 1, crit: false }); save(); render(); };
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-dst]'), function (b) {
+        b.onclick = function () { var i = +b.getAttribute('data-dst'), gone = e.stations.splice(i, 1)[0]; save(); render(); HSL.undo('Station removed', function () { e.stations.splice(i, 0, gone); save(); render(); }); };
+      });
+      $('addSt').onclick = function () { e.stations.push(newStation()); save(); render(); };
+      $('saveC').onclick = function () {
+        var old = {}; e.cands.forEach(function (c) { old[c.name] = c; });
+        e.cands = $('cands').value.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean).map(function (nm) { return old[nm] || { id: HSL.uid(), name: nm }; });
+        save(); render(); HSL.toast(e.cands.length + ' candidate(s) saved');
+      };
+      $('prSheet').onclick = function () {
+        $('printArea').innerHTML = e.stations.map(function (st, si) {
+          return '<div class="' + (si ? 'pb' : '') + '"><h2>' + esc(e.name || 'Station exam') + ' — Station ' + (si + 1) + ': ' + esc(st.title || '') + '</h2>' +
+            '<div>' + esc([HSL.fmtDate(e.date), e.batch, st.min ? st.min + ' minutes' : '', maxOf(st) + ' marks'].filter(Boolean).join(' · ')) + '</div>' +
+            (st.task ? '<h4>Task</h4><div>' + esc(st.task) + '</div>' : '') +
+            '<h4>Checklist</h4><table><tr><th>#</th><th>Step</th><th>Marks</th><th>Done</th><th>Partly</th><th>Not done</th></tr>' +
+            st.items.map(function (it, i) { return '<tr><td>' + (i + 1) + '</td><td>' + esc(it.text) + (it.crit ? ' <b>(critical)</b>' : '') + '</td><td>' + it.marks + '</td><td></td><td></td><td></td></tr>'; }).join('') +
+            '</table><p>Candidate: ____________________ &nbsp; Overall: Fail / Borderline / Pass / Good / Excellent &nbsp; Examiner: ______________</p></div>';
+        }).join('');
+        setTimeout(function () { window.print(); }, 100);
+      };
+      $('dup').onclick = function () {
+        var c = JSON.parse(JSON.stringify(e)); c.id = HSL.uid(); c.name = (e.name || 'Untitled') + ' (copy)'; c.results = {}; c.date = HSL.today(); c.created = c.updated = Date.now();
+        DB.items.push(c); save(); go(c.id, 'setup'); HSL.toast('Copy made, without scores');
+      };
+      $('del').onclick = function () {
+        HSUI.confirm({ title: 'Delete this exam?', message: 'Its stations and all candidates\' scores will be removed.', ok: 'Delete', danger: true }).then(function (y) {
+          if (!y) return; var at = DB.items.indexOf(e); DB.items.splice(at, 1); save(); go(null); HSL.undo('Exam deleted', function () { DB.items.splice(at, 0, e); save(); go(e.id); });
+        });
+      };
+    }
+    if (view === 'score' && e.stations.length && e.cands.length) {
+      var st = e.stations[scoreSt];
+      var r = (e.results[scoreCand] || {})[st.id] ? JSON.parse(JSON.stringify(e.results[scoreCand][st.id])) : { marks: {}, global: null, note: '' };
+      function upd() {
+        var sc = stScore(st, r), fail = sc.crit && e.critRule !== 'flag';
+        $('pBig').textContent = fmt(sc.got) + ' / ' + sc.max; $('pBig').className = 'big' + (fail ? ' fail' : '');
+        $('pSub').textContent = fmt(sc.pct) + '%' + (sc.crit ? ' · critical step missed' : '');
+      }
+      Array.prototype.forEach.call(document.querySelectorAll('.seg3'), function (g) {
+        Array.prototype.forEach.call(g.querySelectorAll('button'), function (b) {
+          b.onclick = function () { r.marks[g.getAttribute('data-it')] = b.getAttribute('data-v'); Array.prototype.forEach.call(g.querySelectorAll('button'), function (x) { x.classList.toggle('on', x === b); }); HSL.haptic(); upd(); };
+        });
+      });
+      Array.prototype.forEach.call($('glob').querySelectorAll('button'), function (b) {
+        b.onclick = function () { r.global = +b.getAttribute('data-g'); Array.prototype.forEach.call($('glob').querySelectorAll('button'), function (x) { x.classList.toggle('on', x === b); }); };
+      });
+      $('pSt').onchange = function () { scoreSt = +this.value; render(); };
+      $('pCand').onchange = function () { scoreCand = this.value; render(); };
+      $('pNext').onclick = function () {
+        var missing = st.items.filter(function (it) { return !r.marks[it.id]; }).length;
+        var commit = function () {
+          r.note = $('pNote').value; st.items.forEach(function (it) { if (!r.marks[it.id]) r.marks[it.id] = 'none'; });
+          e.results[scoreCand] = e.results[scoreCand] || {}; e.results[scoreCand][st.id] = r; e.updated = Date.now(); save();
+          var i = 0; for (; i < e.cands.length; i++) if (e.cands[i].id === scoreCand) break;
+          var nx = null; for (var k = 1; k <= e.cands.length; k++) { var c = e.cands[(i + k) % e.cands.length]; if (!(e.results[c.id] || {})[st.id]) { nx = c; break; } }
+          if (nx) { scoreCand = nx.id; HSL.toast('Saved — next: ' + nx.name); } else HSL.toast('Saved — everyone is scored at this station');
+          render(); window.scrollTo(0, 0);
+        };
+        if (missing) HSUI.confirm({ title: missing + ' item(s) not marked', message: 'Unmarked items will be saved as "Not done".', ok: 'Save anyway' }).then(function (y) { if (y) commit(); });
+        else commit();
+      };
+    }
+    if (view === 'results' && $('rCsv')) {
+      $('rCsv').onclick = function () {
+        var totMax = e.stations.reduce(function (a, s) { return a + maxOf(s); }, 0);
+        var lines = [['Candidate'].concat(e.stations.map(function (s, i) { return 'S' + (i + 1) + ' ' + (s.title || '') + ' (/' + maxOf(s) + ')'; })).concat(['Total', 'Total %', 'Critical missed'])];
+        e.cands.forEach(function (c) {
+          var got = 0, crit = false, row = [c.name];
+          e.stations.forEach(function (st, si) { var s = stScore(st, res(e, c.id, si)); row.push(s ? fmt(s.got) : ''); if (s) { got += s.got; if (s.crit) crit = true; } });
+          row.push(fmt(got), totMax ? fmt(got * 100 / totMax) : '', crit ? 'Yes' : ''); lines.push(row);
+        });
+        var csv = lines.map(function (l) { return l.map(function (x) { x = String(x == null ? '' : x); return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }).join(','); }).join('\n');
+        HSL.download((e.name || 'Station exam').replace(/[^\w\- ]+/g, '') + ' results.csv', '﻿' + csv, 'text/csv');
+      };
+      $('rFb').onclick = function () {
+        $('printArea').innerHTML = e.cands.filter(function (c) { return e.results[c.id]; }).map(function (c, ci) {
+          return '<div class="' + (ci ? 'pb' : '') + '"><h2>' + esc(e.name || 'Station exam') + '</h2><div><b>' + esc(c.name) + '</b> · ' + esc(HSL.fmtDate(e.date)) + '</div>' +
+            e.stations.map(function (st, si) {
+              var r = res(e, c.id, si), s = stScore(st, r); if (!s) return '';
+              return '<h4>Station ' + (si + 1) + ': ' + esc(st.title || '') + ' — ' + fmt(s.got) + '/' + s.max + ' (' + fmt(s.pct) + '%)</h4><table>' +
+                st.items.map(function (it) { var v = r.marks[it.id]; return '<tr><td>' + esc(it.text) + '</td><td>' + (v === 'full' ? 'Done' : v === 'half' ? 'Partly' : 'Not done') + '</td></tr>'; }).join('') + '</table>' + (r.note ? '<div><i>' + esc(r.note) + '</i></div>' : '');
+            }).join('') + '</div>';
+        }).join('') || '<p>No scores yet.</p>';
+        setTimeout(function () { window.print(); }, 100);
+      };
+    }
+  }
+  function newStation() { return { id: HSL.uid(), title: '', min: 5, task: '', items: [{ id: HSL.uid(), text: '', marks: 1, crit: false }, { id: HSL.uid(), text: '', marks: 1, crit: false }, { id: HSL.uid(), text: '', marks: 1, crit: false }] }; }
+  window.SE = { go: go };
+  window.addEventListener('pagehide', save);
+  render();
+})();
+</script>
+</body>
+</html>

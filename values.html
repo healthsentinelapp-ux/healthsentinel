@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Health Sentinel">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="ios.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Attitude, Ethics &amp; Communication — Health Sentinel</title>
+<link rel="stylesheet" href="lite.css">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="auth.css">
+<style>
+  label{display:block;font-size:12.5px;font-weight:700;color:var(--mut);margin:10px 0 4px}
+  input[type=text],input[type=date],input[type=number],select,textarea{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font-size:15px;font-family:inherit;background:var(--field);color:var(--ink);min-height:44px}
+  textarea{min-height:70px}
+  .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.g2>*{min-width:0}
+  .mod{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;background:var(--surface)}
+  .mod .top{display:grid;grid-template-columns:minmax(0,1fr) 78px 40px;gap:8px;align-items:center}
+  .xbtn{border:none;background:#fdecec;color:var(--red);border-radius:9px;height:40px;width:40px;font-weight:800;cursor:pointer}
+  .prog{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:12.5px;color:var(--mut)}
+  .bar{flex:1;height:9px;border-radius:5px;background:var(--teal-l);overflow:hidden}.bar i{display:block;height:100%;background:var(--teal)}
+  .bar.full i{background:#1e7d52}
+  .ses{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-top:8px;background:var(--surface)}
+  .ses .t{font-weight:800}.ses .s{font-size:12.5px;color:var(--mut)}
+  .ses .row{display:flex;gap:6px;margin-top:6px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+  .chip.on{background:var(--teal);border-color:var(--teal);color:#fff}
+  .tblwrap{overflow-x:auto;margin-top:8px;border:1px solid var(--line);border-radius:12px}
+  table.mx{border-collapse:collapse;font-size:12.5px;width:100%}
+  table.mx th{background:var(--teal);color:#fff;padding:7px 6px;font-size:11px;text-align:center;min-width:70px}
+  table.mx th:first-child,table.mx td:first-child{text-align:left;position:sticky;left:0;background:var(--surface);min-width:120px;z-index:1}
+  table.mx th:first-child{background:var(--teal)}
+  table.mx td{border-top:1px solid var(--line);padding:4px;text-align:center}
+  .cell{width:100%;min-height:38px;border:none;border-radius:8px;font-weight:800;font-size:12px;cursor:pointer;font-family:inherit}
+  .c0{background:#f1f4f3;color:#9aa9a5}.c1{background:#fff3cd;color:#7a5c00}.c2{background:#dff3e6;color:#1e7d52}.c3{background:#fde3dc;color:#b0452b}
+  .legend{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;font-size:12px}
+  .legend span{border-radius:6px;padding:3px 8px;font-weight:700}
+  #printArea{display:none}
+  @media print{.wrap,.appbar{display:none!important}#printArea{display:block;font-size:12px;color:#000}
+    #printArea table{border-collapse:collapse;width:100%;margin-top:6px}#printArea th,#printArea td{border:1px solid #999;padding:4px 6px;text-align:left}#printArea h2{margin:0 0 2px}#printArea h4{margin:12px 0 4px}}
+</style>
+<script src="crypto-js.js"></script>
+<script src="auth.js"></script>
+<script src="lite.js"></script>
+<script src="hsui.js"></script>
+<link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="lite-theme.css">
+<script src="lite-ui.js" defer></script>
+</head>
+<body>
+<div class="appbar"><a class="back" href="index.html">←</a><h1>Attitude, Ethics &amp; Communication</h1></div>
+<div class="wrap">
+  <div class="tabs">
+    <button class="tab on" data-p="mods"><i class=ti-list-check aria-hidden=true></i> Modules</button>
+    <button class="tab" data-p="log"><i class=ti-notebook aria-hidden=true></i> Sessions</button>
+    <button class="tab" data-p="refl"><i class=ti-writing aria-hidden=true></i> Reflections</button>
+  </div>
+  <div class="pane on" id="p-mods"></div>
+  <div class="pane" id="p-log"></div>
+  <div class="pane" id="p-refl"></div>
+</div>
+<div id="printArea"></div>
+<script>
+(function () {
+  'use strict';
+  var $ = HSL.$, esc = HSL.esc, KEY = 'hs_values_v1';
+  var METHODS = ['Interactive talk', 'Small group discussion', 'Role play', 'Case / scenario discussion', 'Film or video discussion', 'Reflective writing', 'Field / community visit', 'Debate', 'Self-directed learning'];
+  /* reflection status per student per module — tap to cycle */
+  var ST = [['—', 'Not submitted'], ['Sub', 'Submitted, not reviewed'], ['OK', 'Satisfactory'], ['Redo', 'Needs rework']];
+  var S = HSL.load(KEY, null);
+  if (!S) S = { batch: '', modules: [
+    { id: HSL.uid(), name: 'Communication skills', target: 6 }, { id: HSL.uid(), name: 'Ethics and values', target: 4 },
+    { id: HSL.uid(), name: 'Professional conduct', target: 4 }, { id: HSL.uid(), name: 'Teamwork and leadership', target: 3 },
+    { id: HSL.uid(), name: 'Empathy and respect for others', target: 3 }, { id: HSL.uid(), name: 'Handling difficult conversations', target: 3 }],
+    sessions: [], students: [], refl: {} };
+  var editSes = null;
+  function save() { HSL.save(KEY, S); }
+  function mod(id) { return S.modules.filter(function (m) { return m.id === id; })[0]; }
+  function hoursFor(mid) { return S.sessions.filter(function (s) { return s.mid === mid; }).reduce(function (a, s) { return a + (+s.hours || 0); }, 0); }
+  function fmt(x) { return (Math.round(x * 10) / 10).toString(); }
+
+  /* ---------------- modules ---------------- */
+  function paintMods() {
+    var totT = 0, totD = 0;
+    var h = '<div class="sec"><h3>Modules<button class="btn sm ghost" id="addM">+ Module</button></h3>' +
+      '<label style="margin-top:0">Batch / class</label><input type="text" data-novoice id="batch" value="' + esc(S.batch || '') + '" placeholder="e.g. Year 1, 2026 intake">' +
+      '<div class="note">The modules below are a starting point — rename them, change the target hours, or add your own.</div>';
+    S.modules.forEach(function (m, i) {
+      var done = hoursFor(m.id), t = +m.target || 0; totT += t; totD += Math.min(done, t || done);
+      var nRefl = S.students.filter(function (st) { return ((S.refl[st.id] || {})[m.id] || 0) === 2; }).length;
+      h += '<div class="mod"><div class="top"><input type="text" data-novoice class="mi" data-i="' + i + '" data-k="name" value="' + esc(m.name) + '" placeholder="Module name">' +
+        '<input type="number" min="0" step="0.5" class="mi" data-i="' + i + '" data-k="target" value="' + esc(m.target) + '" title="Target hours"><button class="xbtn" data-dm="' + i + '">✕</button></div>' +
+        '<div class="prog"><div class="bar' + (t && done >= t ? ' full' : '') + '"><i style="width:' + (t ? Math.min(100, done * 100 / t) : 0) + '%"></i></div>' + fmt(done) + ' / ' + fmt(t) + ' h' +
+        (S.students.length ? ' · reflections ' + nRefl + '/' + S.students.length : '') + '</div></div>';
+    });
+    h += '<div class="note"><b>Overall:</b> ' + fmt(totD) + ' of ' + fmt(totT) + ' target hours done (' + (totT ? Math.round(totD * 100 / totT) : 0) + '%).</div>' +
+      '<div class="actions"><button class="btn ghost" id="pr"><i class=ti-printer aria-hidden=true></i> Print logbook</button><button class="btn ghost" id="csv"><i class=ti-table aria-hidden=true></i> Sessions (CSV)</button></div></div>';
+    $('p-mods').innerHTML = h;
+    $('batch').addEventListener('input', function () { S.batch = this.value; save(); });
+    Array.prototype.forEach.call(document.querySelectorAll('.mi'), function (el) {
+      el.addEventListener('input', function () { var m = S.modules[+el.getAttribute('data-i')], k = el.getAttribute('data-k'); m[k] = k === 'target' ? (+el.value || 0) : el.value; save(); });
+      el.addEventListener('change', function () { paintMods(); paintLog(); paintRefl(); });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-dm]'), function (b) {
+      b.onclick = function () {
+        var i = +b.getAttribute('data-dm'), m = S.modules[i], used = S.sessions.filter(function (s) { return s.mid === m.id; }).length;
+        var del = function () { S.modules.splice(i, 1); save(); paintMods(); paintLog(); paintRefl(); HSL.undo('Module removed', function () { S.modules.splice(i, 0, m); save(); paintMods(); paintLog(); paintRefl(); }); };
+        if (used) HSUI.confirm({ title: 'Remove "' + m.name + '"?', message: used + ' session(s) are logged under it. They stay in the log but lose their module.', ok: 'Remove', danger: true }).then(function (y) { if (y) del(); });
+        else del();
+      };
+    });
+    $('addM').onclick = function () { S.modules.push({ id: HSL.uid(), name: '', target: 2 }); save(); paintMods(); };
+    $('csv').onclick = function () {
+      var lines = [['Date', 'Module', 'Topic', 'Method', 'Hours', 'Facilitator', 'Attended', 'Notes']];
+      S.sessions.slice().sort(function (a, b) { return (a.date || '').localeCompare(b.date || ''); }).forEach(function (s) {
+        var m = mod(s.mid); lines.push([s.date, m ? m.name : '', s.topic, (s.methods || []).join('; '), s.hours, s.by, s.attended, s.notes]);
+      });
+      var csv = lines.map(function (l) { return l.map(function (c) { c = String(c == null ? '' : c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\n');
+      HSL.download('Attitude ethics communication sessions ' + HSL.today() + '.csv', '﻿' + csv, 'text/csv');
+    };
+    $('pr').onclick = printLog;
+  }
+
+  /* ---------------- sessions ---------------- */
+  function paintLog() {
+    var s = editSes || { date: HSL.today(), mid: (S.modules[0] || {}).id, topic: '', methods: [], hours: 1, by: '', attended: '', notes: '' };
+    var h = '<div class="sec"><h3>' + (editSes ? 'Edit session' : 'Log a session') + '</h3>' +
+      '<div class="g2"><div><label>Date</label><input type="date" id="sDate" value="' + esc(s.date || '') + '"></div><div><label>Hours</label><input type="number" min="0" step="0.5" id="sHours" value="' + esc(s.hours) + '"></div></div>' +
+      '<label>Module</label><select id="sMod">' + S.modules.map(function (m) { return '<option value="' + m.id + '"' + (m.id === s.mid ? ' selected' : '') + '>' + esc(m.name || 'Untitled') + '</option>'; }).join('') + '</select>' +
+      '<label>Topic / scenario</label><input type="text" id="sTopic" value="' + esc(s.topic || '') + '" placeholder="e.g. Breaking unwelcome news to a colleague">' +
+      '<label>Methods</label><div class="chips" id="sMeth">' + METHODS.map(function (x) { return '<button type="button" class="chip' + ((s.methods || []).indexOf(x) >= 0 ? ' on' : '') + '">' + x + '</button>'; }).join('') + '</div>' +
+      '<div class="g2"><div><label>Facilitator(s)</label><input type="text" data-novoice id="sBy" value="' + esc(s.by || '') + '"></div><div><label>Learners present</label><input type="number" min="0" id="sAtt" value="' + esc(s.attended || '') + '"></div></div>' +
+      '<label>Notes (what was discussed, follow-up)</label><textarea id="sNotes">' + esc(s.notes || '') + '</textarea>' +
+      '<div class="actions"><button class="btn" id="sSave">' + (editSes ? 'Save changes' : '+ Log session') + '</button>' + (editSes ? '<button class="btn ghost" id="sCancel">Cancel</button>' : '') + '</div></div>';
+    var list = S.sessions.slice().sort(function (a, b) { return (b.date || '').localeCompare(a.date || ''); });
+    h += '<div class="sec"><h3>Logged sessions (' + list.length + ')</h3>' + (list.length ? list.map(function (x) {
+      var m = mod(x.mid);
+      return '<div class="ses"><div class="t">' + esc(x.topic || '(no topic)') + '</div><div class="s">' + esc([HSL.fmtDate(x.date), m ? m.name : 'No module', fmt(+x.hours || 0) + ' h', (x.methods || []).join(', '), x.by, x.attended ? x.attended + ' present' : ''].filter(Boolean).join(' · ')) + '</div>' +
+        '<div class="row"><button class="btn sm ghost" data-es="' + x.id + '">Edit</button><button class="btn sm dang" data-ds="' + x.id + '">Delete</button></div></div>';
+    }).join('') : '<div class="empty">No sessions logged yet.</div>') + '</div>';
+    $('p-log').innerHTML = h;
+    var meth = (s.methods || []).slice();
+    Array.prototype.forEach.call($('sMeth').querySelectorAll('.chip'), function (b) {
+      b.onclick = function () { var x = b.textContent, at = meth.indexOf(x); if (at >= 0) meth.splice(at, 1); else meth.push(x); b.classList.toggle('on', at < 0); };
+    });
+    $('sSave').onclick = function () {
+      if (!S.modules.length) return HSL.toast('Add a module first');
+      var o = editSes || { id: HSL.uid() };
+      o.date = $('sDate').value; o.hours = +$('sHours').value || 0; o.mid = $('sMod').value; o.topic = $('sTopic').value.trim();
+      o.methods = meth; o.by = $('sBy').value.trim(); o.attended = $('sAtt').value; o.notes = $('sNotes').value;
+      if (!o.date) return HSL.toast('Pick the date');
+      if (!editSes) S.sessions.push(o);
+      editSes = null; save(); paintLog(); paintMods(); HSL.toast('Session saved');
+    };
+    if ($('sCancel')) $('sCancel').onclick = function () { editSes = null; paintLog(); };
+    Array.prototype.forEach.call(document.querySelectorAll('[data-es]'), function (b) {
+      b.onclick = function () { editSes = S.sessions.filter(function (x) { return x.id === b.getAttribute('data-es'); })[0]; paintLog(); window.scrollTo(0, 0); };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('[data-ds]'), function (b) {
+      b.onclick = function () {
+        var i = -1; S.sessions.forEach(function (x, k) { if (x.id === b.getAttribute('data-ds')) i = k; });
+        var gone = S.sessions.splice(i, 1)[0]; save(); paintLog(); paintMods();
+        HSL.undo('Session deleted', function () { S.sessions.splice(i, 0, gone); save(); paintLog(); paintMods(); });
+      };
+    });
+  }
+
+  /* ---------------- reflections ---------------- */
+  function paintRefl() {
+    var h = '<div class="sec"><h3>Learners</h3><label style="margin-top:0">One name per line</label><textarea id="stud" style="min-height:110px" placeholder="01 Anita Rao&#10;02 Rahul Menon">' + esc(S.students.map(function (x) { return x.name; }).join('\n')) + '</textarea>' +
+      '<div class="actions"><button class="btn sm" id="studSave">Save learners</button></div></div>';
+    if (S.students.length && S.modules.length) {
+      h += '<div class="sec"><h3>Reflective writing</h3><div class="note" style="margin-top:0">Tap a box to change its status. Swipe sideways for more modules.</div>' +
+        '<div class="legend">' + ST.map(function (x, i) { return '<span class="c' + i + '">' + x[0] + ' = ' + x[1] + '</span>'; }).join('') + '</div>' +
+        '<div class="tblwrap"><table class="mx"><thead><tr><th>Learner</th>' + S.modules.map(function (m) { return '<th>' + esc(m.name || 'Module') + '</th>'; }).join('') + '<th>Done</th></tr></thead><tbody>' +
+        S.students.map(function (st) {
+          var r = S.refl[st.id] || {}, ok = 0;
+          return '<tr><td>' + esc(st.name) + '</td>' + S.modules.map(function (m) { var v = r[m.id] || 0; if (v === 2) ok++; return '<td><button class="cell c' + v + '" data-s="' + st.id + '" data-m="' + m.id + '">' + ST[v][0] + '</button></td>'; }).join('') +
+            '<td><b>' + ok + '/' + S.modules.length + '</b></td></tr>';
+        }).join('') + '</tbody></table></div>' +
+        '<div class="actions"><button class="btn ghost" id="rPend"><i class=ti-copy aria-hidden=true></i> Copy pending list</button><button class="btn ghost" id="rCsv"><i class=ti-table aria-hidden=true></i> Reflections (CSV)</button></div></div>';
+    }
+    $('p-refl').innerHTML = h;
+    $('studSave').onclick = function () {
+      var old = {}; S.students.forEach(function (x) { old[x.name] = x; });
+      S.students = $('stud').value.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean).map(function (n) { return old[n] || { id: HSL.uid(), name: n }; });
+      save(); paintRefl(); paintMods(); HSL.toast(S.students.length + ' learner(s) saved');
+    };
+    Array.prototype.forEach.call(document.querySelectorAll('.cell'), function (b) {
+      b.onclick = function () {
+        var sid = b.getAttribute('data-s'), mid = b.getAttribute('data-m'); S.refl[sid] = S.refl[sid] || {};
+        var v = ((S.refl[sid][mid] || 0) + 1) % ST.length; S.refl[sid][mid] = v; save();
+        b.className = 'cell c' + v; b.textContent = ST[v][0]; HSL.haptic();
+        var row = b.closest('tr'), ok = 0; S.modules.forEach(function (m) { if ((S.refl[sid][m.id] || 0) === 2) ok++; });
+        row.lastChild.innerHTML = '<b>' + ok + '/' + S.modules.length + '</b>';
+      };
+    });
+    if ($('rPend')) $('rPend').onclick = function () {
+      var o = ['Reflections still due' + (S.batch ? ' — ' + S.batch : ''), ''];
+      S.modules.forEach(function (m) {
+        var due = S.students.filter(function (st) { var v = (S.refl[st.id] || {})[m.id] || 0; return v === 0 || v === 3; }).map(function (st) { return st.name; });
+        if (due.length) { o.push(m.name + ' (' + due.length + '):'); o.push(due.join(', ')); o.push(''); }
+      });
+      HSL.copyText(o.join('\n'));
+    };
+    if ($('rCsv')) $('rCsv').onclick = function () {
+      var lines = [['Learner'].concat(S.modules.map(function (m) { return m.name; }))];
+      S.students.forEach(function (st) { lines.push([st.name].concat(S.modules.map(function (m) { return ST[(S.refl[st.id] || {})[m.id] || 0][1]; }))); });
+      var csv = lines.map(function (l) { return l.map(function (c) { c = String(c == null ? '' : c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\n');
+      HSL.download('Reflections ' + HSL.today() + '.csv', '﻿' + csv, 'text/csv');
+    };
+  }
+  function printLog() {
+    $('printArea').innerHTML = '<h2>Attitude, Ethics &amp; Communication — logbook</h2><div>' + esc(S.batch || '') + ' · printed ' + esc(HSL.fmtDate(HSL.today())) + '</div>' +
+      '<h4>Progress by module</h4><table><tr><th>Module</th><th>Target h</th><th>Done h</th><th>Sessions</th>' + (S.students.length ? '<th>Reflections satisfactory</th>' : '') + '</tr>' +
+      S.modules.map(function (m) {
+        var n = S.sessions.filter(function (s) { return s.mid === m.id; }).length, ok = S.students.filter(function (st) { return ((S.refl[st.id] || {})[m.id] || 0) === 2; }).length;
+        return '<tr><td>' + esc(m.name) + '</td><td>' + fmt(+m.target || 0) + '</td><td>' + fmt(hoursFor(m.id)) + '</td><td>' + n + '</td>' + (S.students.length ? '<td>' + ok + '/' + S.students.length + '</td>' : '') + '</tr>';
+      }).join('') + '</table>' +
+      '<h4>Sessions</h4><table><tr><th>Date</th><th>Module</th><th>Topic</th><th>Methods</th><th>Hours</th><th>Facilitator</th></tr>' +
+      S.sessions.slice().sort(function (a, b) { return (a.date || '').localeCompare(b.date || ''); }).map(function (s) { var m = mod(s.mid); return '<tr><td>' + esc(HSL.fmtDate(s.date)) + '</td><td>' + esc(m ? m.name : '') + '</td><td>' + esc(s.topic || '') + '</td><td>' + esc((s.methods || []).join(', ')) + '</td><td>' + fmt(+s.hours || 0) + '</td><td>' + esc(s.by || '') + '</td></tr>'; }).join('') + '</table>';
+    setTimeout(function () { window.print(); }, 100);
+  }
+  HSL.tabs();
+  paintMods(); paintLog(); paintRefl();
+  window.addEventListener('pagehide', save);
+})();
+</script>
+</body>
+</html>

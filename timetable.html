@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Health Sentinel">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="ios.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Teaching Schedule — Health Sentinel</title>
+<link rel="stylesheet" href="lite.css">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="auth.css">
+<style>
+  label{display:block;font-size:12.5px;font-weight:700;color:var(--mut);margin:10px 0 4px}
+  input[type=text],input[type=date],input[type=number],input[type=time],select,textarea{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font-size:15px;font-family:inherit;background:var(--field);color:var(--ink);min-height:44px}
+  .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.g2>*{min-width:0}
+  .wknav{display:flex;align-items:center;gap:8px;margin-top:12px}
+  .wknav .lbl{flex:1;text-align:center;font-weight:800;color:var(--teal-d)}
+  .wknav button{border:1.5px solid var(--line);background:var(--surface);color:var(--teal-d);border-radius:10px;min-width:44px;height:44px;font-weight:800;font-size:16px;cursor:pointer}
+  .day{margin-top:14px}
+  .day h4{margin:0 0 6px;font-size:13px;color:var(--mut);text-transform:uppercase;letter-spacing:.5px}
+  .day h4.today{color:var(--teal)}
+  .ses{border:1px solid var(--line);border-left:5px solid var(--teal);border-radius:12px;padding:10px 12px;margin-top:8px;background:var(--surface)}
+  .ses.Practical{border-left-color:#b9770e}.ses.Tutorial{border-left-color:#4e8ecb}.ses.Small{border-left-color:#8e5ba6}.ses.Assessment{border-left-color:#c0392b}.ses.Other{border-left-color:#5f7b74}
+  .ses.done{opacity:.7}.ses.cancelled{opacity:.5}.ses.cancelled .t{text-decoration:line-through}
+  .ses .t{font-weight:800;color:var(--ink)}
+  .ses .s{font-size:12.5px;color:var(--mut)}
+  .ses .btns{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .ses .btns button{border:1px solid var(--line);background:var(--teal-l2);color:var(--teal-d);border-radius:9px;padding:6px 10px;font-size:12.5px;font-weight:700;cursor:pointer;font-family:inherit;min-height:36px}
+  .st{font-size:11px;font-weight:800;border-radius:6px;padding:1px 7px;margin-left:6px}
+  .st.Planned{background:var(--teal-l);color:var(--accent-ink)}.st.Done{background:#dff3e6;color:#1e7d52}.st.Cancelled{background:#fdecec;color:#c0392b}
+  .days{display:flex;gap:6px;flex-wrap:wrap}
+  .days label{display:flex;align-items:center;gap:5px;margin:0;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;color:var(--ink);font-weight:700}
+  .days input{width:18px;height:18px;accent-color:var(--teal)}
+  .tblwrap{overflow-x:auto;margin-top:8px;border:1px solid var(--line);border-radius:12px}
+  table.ht{width:100%;border-collapse:collapse;font-size:13.5px;min-width:420px}
+  table.ht th{background:var(--teal);color:#fff;text-align:left;padding:8px 9px;font-size:12px}
+  table.ht td{border-top:1px solid var(--line);padding:8px 9px}
+  table.ht td.n{text-align:right;font-variant-numeric:tabular-nums}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:var(--teal-l);color:var(--accent-ink);border-radius:999px;padding:6px 6px 6px 12px;font-size:13px;font-weight:600}
+  .chip button{border:none;background:rgba(0,0,0,.08);color:inherit;border-radius:50%;width:24px;height:24px;cursor:pointer;font-weight:800}
+  .seg{display:flex;gap:6px}.seg button{flex:1}
+</style>
+<script src="crypto-js.js"></script>
+<script src="auth.js"></script>
+<script src="lite.js"></script>
+<script src="hsui.js"></script>
+<link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="lite-theme.css">
+<script src="lite-ui.js" defer></script>
+</head>
+<body>
+<div class="appbar"><a class="back" href="index.html">←</a><h1>Teaching Schedule</h1></div>
+<div class="wrap">
+  <div class="tabs">
+    <button class="tab on" data-p="week"><i class=ti-calendar aria-hidden=true></i> Week</button>
+    <button class="tab" data-p="add"><i class=ti-plus aria-hidden=true></i> Add classes</button>
+    <button class="tab" data-p="hours"><i class=ti-chart-bar aria-hidden=true></i> Hours</button>
+  </div>
+
+  <div class="pane on" id="p-week">
+    <div class="wknav"><button id="wPrev" aria-label="Previous week">‹</button><div class="lbl" id="wLbl"></div><button id="wNext" aria-label="Next week">›</button></div>
+    <div class="g2" style="margin-top:8px">
+      <select id="fBatch"></select>
+      <button class="btn ghost" id="wToday">This week</button>
+    </div>
+    <div id="weekOut"></div>
+    <div class="actions">
+      <button class="btn ghost" id="wCopy"><i class=ti-copy aria-hidden=true></i> Copy week</button>
+      <button class="btn ghost" id="wWa"><i class=ti-brand-whatsapp aria-hidden=true></i> WhatsApp week</button>
+      <button class="btn ghost" id="wRem"><i class=ti-alarm aria-hidden=true></i> Week to Reminders</button>
+    </div>
+  </div>
+
+  <div class="pane" id="p-add">
+    <div class="sec">
+      <h3 id="fTitle">Add a class</h3>
+      <div class="seg" id="modeSeg"><button class="btn sm" data-m="one">One class</button><button class="btn sm ghost" data-m="rep">Repeats weekly</button></div>
+      <label>Topic</label><input type="text" id="fTopic" placeholder="e.g. Sampling methods">
+      <div class="g2">
+        <div><label>Course / subject</label><input type="text" data-novoice id="fCourse" list="dlCourse" placeholder="e.g. Biostatistics"></div>
+        <div><label>Batch / class</label><input type="text" data-novoice id="fBatchIn" list="dlBatch" placeholder="e.g. Year 2"></div>
+      </div>
+      <div class="g2">
+        <div><label>Type</label><select id="fType"><option>Lecture</option><option>Practical</option><option>Tutorial</option><option value="Small">Small group</option><option>Assessment</option><option>Other</option></select></div>
+        <div><label>Teacher</label><input type="text" data-novoice id="fTeacher" list="dlTeacher" placeholder="Name"></div>
+      </div>
+      <div class="g2">
+        <div><label>Starts</label><input type="time" id="fStart" value="09:00"></div>
+        <div><label>Ends</label><input type="time" id="fEnd" value="10:00"></div>
+      </div>
+      <label>Venue</label><input type="text" data-novoice id="fVenue" placeholder="e.g. Room 3">
+      <div id="oneBox"><label>Date</label><input type="date" id="fDate"></div>
+      <div id="repBox" style="display:none">
+        <label>On these days</label>
+        <div class="days" id="fDays"></div>
+        <div class="g2"><div><label>From</label><input type="date" id="fFrom"></div><div><label>Until</label><input type="date" id="fTo"></div></div>
+        <label>Skip these dates (holidays, exams)</label>
+        <div class="g2" style="grid-template-columns:minmax(0,1fr) auto"><input type="date" id="fSkip"><button class="btn ghost" id="fSkipAdd" type="button">+ Skip</button></div>
+        <div class="chips" id="skipList"></div>
+        <div class="note">Each date becomes its own class, so you can change or cancel any one later. Topics can be filled in week by week.</div>
+      </div>
+      <div class="actions"><button class="btn" id="fSave">Save</button><button class="btn ghost" id="fCancel" style="display:none">Cancel edit</button></div>
+    </div>
+    <datalist id="dlCourse"></datalist><datalist id="dlBatch"></datalist><datalist id="dlTeacher"></datalist>
+  </div>
+
+  <div class="pane" id="p-hours">
+    <div class="sec">
+      <h3>Teaching hours</h3>
+      <div class="g2"><div><label>From</label><input type="date" id="hFrom"></div><div><label>To</label><input type="date" id="hTo"></div></div>
+      <label>Group by</label>
+      <select id="hBy"><option value="batch">Batch</option><option value="course">Course</option><option value="teacher">Teacher</option><option value="type">Type</option></select>
+      <div id="hOut"></div>
+      <div class="actions"><button class="btn ghost" id="hCsv"><i class=ti-table aria-hidden=true></i> All classes (CSV)</button></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = HSL.$, esc = HSL.esc, KEY = 'hs_timetable_v1';
+  var DB = HSL.load(KEY, { items: [] });
+  var DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], DOWL = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var TYPE = { Lecture: 'Lecture', Practical: 'Practical', Tutorial: 'Tutorial', Small: 'Small group', Assessment: 'Assessment', Other: 'Other' };
+  var weekStart = monday(new Date()), mode = 'one', editId = null, skips = [], batchF = '';
+
+  function save() { HSL.save(KEY, DB); }
+  function iso(d) { function p(n) { return (n < 10 ? '0' : '') + n; } return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+  function parseD(s) { var p = (s || '').split('-'); return new Date(+p[0], (+p[1]) - 1, +p[2]); }
+  function monday(d) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); var k = (x.getDay() + 6) % 7; x.setDate(x.getDate() - k); return x; }
+  function addDays(d, n) { var x = new Date(d.getFullYear(), d.getMonth(), d.getDate()); x.setDate(x.getDate() + n); return x; }
+  function hrs(s) {
+    if (!s.start || !s.end) return 0;
+    var a = s.start.split(':'), b = s.end.split(':'), m = (+b[0] * 60 + +b[1]) - (+a[0] * 60 + +a[1]);
+    if (m < 0) m += 1440; return m / 60;
+  }
+  function fmtH(h) { return (Math.round(h * 10) / 10).toString().replace(/\.0$/, ''); }
+  function uniq(k) { var o = {}; DB.items.forEach(function (s) { if (s[k]) o[s[k]] = 1; }); return Object.keys(o).sort(); }
+  function get(id) { return DB.items.filter(function (s) { return s.id === id; })[0]; }
+
+  /* ---------------- week view ---------------- */
+  function weekItems() {
+    var a = iso(weekStart), b = iso(addDays(weekStart, 6));
+    return DB.items.filter(function (s) { return s.date >= a && s.date <= b && (!batchF || s.batch === batchF); })
+      .sort(function (x, y) { return (x.date + (x.start || '')).localeCompare(y.date + (y.start || '')); });
+  }
+  function paintWeek() {
+    var end = addDays(weekStart, 6);
+    $('wLbl').textContent = HSL.fmtDate(iso(weekStart)).replace(/ \d{4}$/, '') + ' – ' + HSL.fmtDate(iso(end));
+    var bs = uniq('batch');
+    $('fBatch').innerHTML = '<option value="">All batches</option>' + bs.map(function (b) { return '<option' + (b === batchF ? ' selected' : '') + '>' + esc(b) + '</option>'; }).join('');
+    var items = weekItems(), today = iso(new Date()), h = '';
+    if (!DB.items.length) {
+      $('weekOut').innerHTML = '<div class="sec"><div class="empty">No classes yet. Use <b>Add classes</b> — a weekly repeat fills a whole term at once.</div></div>'; return;
+    }
+    for (var i = 0; i < 7; i++) {
+      var d = addDays(weekStart, i), di = iso(d), day = items.filter(function (s) { return s.date === di; });
+      if (!day.length) continue;
+      h += '<div class="day"><h4' + (di === today ? ' class="today"' : '') + '>' + DOWL[d.getDay()] + ', ' + esc(HSL.fmtDate(di)) + (di === today ? ' · today' : '') + '</h4>';
+      day.forEach(function (s) {
+        var st = s.status || 'Planned';
+        h += '<div class="ses ' + (s.type || 'Lecture') + (st === 'Done' ? ' done' : st === 'Cancelled' ? ' cancelled' : '') + '">' +
+          '<div class="t">' + esc(s.topic || '(topic to be added)') + '<span class="st ' + st + '">' + st + '</span></div>' +
+          '<div class="s">' + esc([(s.start || '') + (s.end ? '–' + s.end : ''), TYPE[s.type] || s.type, s.course, s.batch, s.teacher, s.venue].filter(Boolean).join(' · ')) + '</div>' +
+          '<div class="btns">' +
+          (st !== 'Done' ? '<button data-a="done" data-id="' + s.id + '">✓ Done</button>' : '<button data-a="plan" data-id="' + s.id + '">Undo done</button>') +
+          (st !== 'Cancelled' ? '<button data-a="cancel" data-id="' + s.id + '">Cancel</button>' : '<button data-a="plan" data-id="' + s.id + '">Restore</button>') +
+          '<button data-a="edit" data-id="' + s.id + '">Edit</button>' +
+          '<button data-a="lesson" data-id="' + s.id + '">' + (s.lessonId ? 'Lesson plan' : '+ Lesson plan') + '</button>' +
+          '<button data-a="del" data-id="' + s.id + '">✕</button></div></div>';
+      });
+      h += '</div>';
+    }
+    $('weekOut').innerHTML = h || '<div class="sec"><div class="empty">Nothing scheduled this week' + (batchF ? ' for ' + esc(batchF) : '') + '.</div></div>';
+    Array.prototype.forEach.call($('weekOut').querySelectorAll('[data-a]'), function (b) {
+      b.onclick = function () { act(b.getAttribute('data-a'), get(b.getAttribute('data-id'))); };
+    });
+  }
+  function act(a, s) {
+    if (!s) return;
+    if (a === 'done') s.status = 'Done';
+    else if (a === 'cancel') s.status = 'Cancelled';
+    else if (a === 'plan') s.status = 'Planned';
+    else if (a === 'edit') return startEdit(s);
+    else if (a === 'lesson') return openLesson(s);
+    else if (a === 'del') {
+      var at = DB.items.indexOf(s); DB.items.splice(at, 1); save(); paintWeek();
+      return HSL.undo('Class removed', function () { DB.items.splice(at, 0, s); save(); paintWeek(); });
+    }
+    save(); paintWeek();
+  }
+  /* A lesson plan pre-filled from the class, opened in the Lesson Plan Builder. */
+  function openLesson(s) {
+    var L = HSL.load('hs_lessons_v1', { items: [] });
+    var have = s.lessonId && L.items.filter(function (x) { return x.id === s.lessonId; })[0];
+    if (!have) {
+      have = { id: HSL.uid(), topic: s.topic || '', course: s.course || '', batch: s.batch || '', date: s.date, time: s.start || '',
+               duration: Math.round(hrs(s) * 60) || 60, venue: s.venue || '', objectives: [{ text: '', level: 'Understand', domain: 'Knowledge' }],
+               methods: [], steps: [], created: Date.now(), updated: Date.now() };
+      L.items.push(have); HSL.save('hs_lessons_v1', L); s.lessonId = have.id; save();
+    }
+    location.href = 'lesson.html#id=' + have.id;
+  }
+  $('wPrev').onclick = function () { weekStart = addDays(weekStart, -7); paintWeek(); };
+  $('wNext').onclick = function () { weekStart = addDays(weekStart, 7); paintWeek(); };
+  $('wToday').onclick = function () { weekStart = monday(new Date()); paintWeek(); };
+  $('fBatch').onchange = function () { batchF = this.value; paintWeek(); };
+  function weekText() {
+    var items = weekItems().filter(function (s) { return s.status !== 'Cancelled'; });
+    var o = ['TEACHING SCHEDULE' + (batchF ? ' — ' + batchF.toUpperCase() : ''), HSL.fmtDate(iso(weekStart)) + ' to ' + HSL.fmtDate(iso(addDays(weekStart, 6)))], last = '';
+    items.forEach(function (s) {
+      if (s.date !== last) { o.push(''); o.push(DOWL[parseD(s.date).getDay()] + ', ' + HSL.fmtDate(s.date)); last = s.date; }
+      o.push('• ' + [(s.start || '') + (s.end ? '–' + s.end : ''), s.topic || 'Topic TBA', TYPE[s.type] || s.type, batchF ? '' : s.batch, s.teacher, s.venue].filter(Boolean).join(' · '));
+    });
+    if (!items.length) o.push('', 'No classes this week.');
+    return o.join('\n');
+  }
+  $('wCopy').onclick = function () { HSL.copyText(weekText()); };
+  $('wWa').onclick = function () { HSL.whatsapp(weekText()); };
+  $('wRem').onclick = function () {
+    var n = 0;
+    weekItems().forEach(function (s) {
+      if (s.status === 'Cancelled' || s.rem) return;
+      HSL.addReminder('Class: ' + (s.topic || TYPE[s.type] || 'class') + (s.batch ? ' — ' + s.batch : ''), s.date, 'Teaching', [s.start, s.venue].filter(Boolean).join(' · '));
+      s.rem = true; n++;
+    });
+    save(); HSL.toast(n ? n + ' class(es) added to Reminders' : 'Nothing new to add');
+  };
+
+  /* ---------------- add / edit ---------------- */
+  function paintDays(sel) {
+    $('fDays').innerHTML = [1, 2, 3, 4, 5, 6, 0].map(function (d) {
+      return '<label><input type="checkbox" data-d="' + d + '"' + (sel.indexOf(d) >= 0 ? ' checked' : '') + '> ' + DOW[d] + '</label>';
+    }).join('');
+  }
+  function paintSkips() {
+    $('skipList').innerHTML = skips.map(function (d) { return '<span class="chip">' + esc(HSL.fmtDate(d)) + ' <button data-s="' + d + '">✕</button></span>'; }).join('');
+    Array.prototype.forEach.call($('skipList').querySelectorAll('[data-s]'), function (b) {
+      b.onclick = function () { skips = skips.filter(function (x) { return x !== b.getAttribute('data-s'); }); paintSkips(); };
+    });
+  }
+  function setMode(m) {
+    mode = m;
+    Array.prototype.forEach.call($('modeSeg').querySelectorAll('button'), function (b) { b.classList.toggle('ghost', b.getAttribute('data-m') !== m); });
+    $('oneBox').style.display = m === 'one' ? '' : 'none'; $('repBox').style.display = m === 'rep' ? '' : 'none';
+  }
+  Array.prototype.forEach.call($('modeSeg').querySelectorAll('button'), function (b) { b.onclick = function () { setMode(b.getAttribute('data-m')); }; });
+  function lists() {
+    $('dlCourse').innerHTML = uniq('course').map(function (x) { return '<option value="' + esc(x) + '">'; }).join('');
+    $('dlBatch').innerHTML = uniq('batch').map(function (x) { return '<option value="' + esc(x) + '">'; }).join('');
+    $('dlTeacher').innerHTML = uniq('teacher').map(function (x) { return '<option value="' + esc(x) + '">'; }).join('');
+  }
+  function clearForm() {
+    editId = null; $('fTitle').textContent = 'Add a class'; $('fCancel').style.display = 'none'; $('modeSeg').style.display = '';
+    $('fTopic').value = ''; $('fDate').value = HSL.today(); $('fFrom').value = HSL.today(); $('fTo').value = iso(addDays(new Date(), 90));
+    skips = []; paintSkips(); paintDays([1]); setMode(mode);
+  }
+  function startEdit(s) {
+    editId = s.id; $('fTitle').textContent = 'Edit class'; $('fCancel').style.display = ''; $('modeSeg').style.display = 'none'; setMode('one');
+    $('fTopic').value = s.topic || ''; $('fCourse').value = s.course || ''; $('fBatchIn').value = s.batch || ''; $('fType').value = s.type || 'Lecture';
+    $('fTeacher').value = s.teacher || ''; $('fStart').value = s.start || ''; $('fEnd').value = s.end || ''; $('fVenue').value = s.venue || ''; $('fDate').value = s.date;
+    document.querySelector('.tab[data-p="add"]').click(); window.scrollTo(0, 0);
+  }
+  $('fCancel').onclick = function () { clearForm(); document.querySelector('.tab[data-p="week"]').click(); };
+  $('fSkipAdd').onclick = function () { var d = $('fSkip').value; if (d && skips.indexOf(d) < 0) { skips.push(d); skips.sort(); paintSkips(); } $('fSkip').value = ''; };
+  $('fSave').onclick = function () {
+    var base = { topic: $('fTopic').value.trim(), course: $('fCourse').value.trim(), batch: $('fBatchIn').value.trim(), type: $('fType').value,
+                 teacher: $('fTeacher').value.trim(), start: $('fStart').value, end: $('fEnd').value, venue: $('fVenue').value.trim() };
+    if (editId) {
+      var s = get(editId); if (!s) return;
+      for (var k in base) s[k] = base[k]; s.date = $('fDate').value || s.date;
+      save(); clearForm(); weekStart = monday(parseD(s.date)); paintWeek(); document.querySelector('.tab[data-p="week"]').click(); return HSL.toast('Class updated');
+    }
+    if (mode === 'one') {
+      var d = $('fDate').value; if (!d) return HSL.toast('Pick a date');
+      var n1 = JSON.parse(JSON.stringify(base)); n1.id = HSL.uid(); n1.date = d; n1.status = 'Planned'; DB.items.push(n1);
+      save(); lists(); weekStart = monday(parseD(d)); paintWeek(); $('fTopic').value = ''; return HSL.toast('Class added');
+    }
+    var days = Array.prototype.map.call($('fDays').querySelectorAll('input:checked'), function (c) { return +c.getAttribute('data-d'); });
+    var from = $('fFrom').value, to = $('fTo').value;
+    if (!days.length) return HSL.toast('Tick at least one day');
+    if (!from || !to || to < from) return HSL.toast('Check the From and Until dates');
+    var count = 0, d0 = parseD(from), d1 = parseD(to), series = HSL.uid();
+    for (var x = d0; x <= d1 && count < 400; x = addDays(x, 1)) {
+      var di = iso(x); if (days.indexOf(x.getDay()) < 0 || skips.indexOf(di) >= 0) continue;
+      var n = JSON.parse(JSON.stringify(base)); n.id = HSL.uid(); n.date = di; n.status = 'Planned'; n.series = series; DB.items.push(n); count++;
+    }
+    save(); lists(); weekStart = monday(d0); paintWeek();
+    HSL.toast(count ? count + ' classes added' : 'No dates matched');
+    if (count) document.querySelector('.tab[data-p="week"]').click();
+  };
+
+  /* ---------------- hours ---------------- */
+  function paintHours() {
+    var a = $('hFrom').value, b = $('hTo').value, by = $('hBy').value, g = {};
+    DB.items.forEach(function (s) {
+      if (a && s.date < a) return; if (b && s.date > b) return;
+      var k = (by === 'type' ? (TYPE[s.type] || s.type) : s[by]) || '(not set)';
+      g[k] = g[k] || { plan: 0, done: 0, canc: 0, n: 0 };
+      var h = hrs(s), st = s.status || 'Planned'; g[k].n++;
+      if (st === 'Done') g[k].done += h; else if (st === 'Cancelled') g[k].canc += h; else g[k].plan += h;
+    });
+    var ks = Object.keys(g).sort();
+    if (!ks.length) { $('hOut').innerHTML = '<div class="empty">No classes in this period.</div>'; return; }
+    var T = { plan: 0, done: 0, canc: 0, n: 0 };
+    var rows = ks.map(function (k) { var r = g[k]; T.plan += r.plan; T.done += r.done; T.canc += r.canc; T.n += r.n;
+      var tot = r.plan + r.done; return '<tr><td>' + esc(k) + '</td><td class="n">' + r.n + '</td><td class="n">' + fmtH(r.done) + '</td><td class="n">' + fmtH(r.plan) + '</td><td class="n">' + fmtH(r.canc) + '</td><td class="n">' + (tot ? Math.round(r.done * 100 / tot) + '%' : '—') + '</td></tr>'; }).join('');
+    var tt = T.plan + T.done;
+    $('hOut').innerHTML = '<div class="tblwrap"><table class="ht"><thead><tr><th>' + esc($('hBy').selectedOptions[0].text) + '</th><th>Classes</th><th>Done (h)</th><th>Still to do (h)</th><th>Cancelled (h)</th><th>Done %</th></tr></thead><tbody>' + rows +
+      '<tr style="font-weight:800"><td>Total</td><td class="n">' + T.n + '</td><td class="n">' + fmtH(T.done) + '</td><td class="n">' + fmtH(T.plan) + '</td><td class="n">' + fmtH(T.canc) + '</td><td class="n">' + (tt ? Math.round(T.done * 100 / tt) + '%' : '—') + '</td></tr></tbody></table></div>' +
+      '<div class="note">Hours come from each class\'s start and end time. Mark classes as Done in the Week view to track progress.</div>';
+  }
+  ['hFrom', 'hTo', 'hBy'].forEach(function (id) { $(id).addEventListener('change', paintHours); });
+  $('hCsv').onclick = function () {
+    var lines = [['Date', 'Day', 'Start', 'End', 'Hours', 'Topic', 'Course', 'Batch', 'Type', 'Teacher', 'Venue', 'Status']];
+    DB.items.slice().sort(function (x, y) { return (x.date + (x.start || '')).localeCompare(y.date + (y.start || '')); }).forEach(function (s) {
+      lines.push([s.date, DOWL[parseD(s.date).getDay()], s.start, s.end, fmtH(hrs(s)), s.topic, s.course, s.batch, TYPE[s.type] || s.type, s.teacher, s.venue, s.status || 'Planned']);
+    });
+    var csv = lines.map(function (l) { return l.map(function (c) { c = String(c == null ? '' : c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\n');
+    HSL.download('Teaching schedule ' + HSL.today() + '.csv', '﻿' + csv, 'text/csv');
+  };
+  document.querySelector('.tab[data-p="hours"]').addEventListener('click', paintHours);
+
+  HSL.tabs();
+  var yr = new Date().getFullYear(); $('hFrom').value = yr + '-01-01'; $('hTo').value = yr + '-12-31';
+  clearForm(); lists(); paintWeek();
+  window.addEventListener('pagehide', save);
+})();
+</script>
+</body>
+</html>

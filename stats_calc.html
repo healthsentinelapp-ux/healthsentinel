@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Health Sentinel">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="ios.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Statistics Calculators — Health Sentinel</title>
+<link rel="stylesheet" href="lite.css">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="auth.css">
+<script src="crypto-js.js"></script>
+<script src="auth.js"></script>
+<script src="hsstats.js"></script>
+<script src="lite.js"></script>
+<link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="lite-theme.css">
+<script src="lite-ui.js" defer></script>
+</head>
+<body>
+<div class="appbar"><a class="back" href="index.html">←</a><h1>Statistics Calculators</h1></div>
+<div class="wrap">
+  <div class="tabs">
+    <button class="tab on" data-p="prop">CI · proportion</button>
+    <button class="tab" data-p="mean">CI · mean</button>
+    <button class="tab" data-p="d">Effect size</button>
+    <button class="tab" data-p="nnt">Risk difference · NNT</button>
+    <button class="tab" data-p="alpha">Cronbach's alpha</button>
+  </div>
+
+  <!-- CI for a proportion -->
+  <div class="pane on" id="p-prop">
+    <div class="sec">
+      <h3>95% confidence interval for a proportion</h3>
+      <div class="grid">
+        <div><label>Number with the outcome (k)</label><input id="pk" type="number" min="0" placeholder="45"></div>
+        <div><label>Total (n)</label><input id="pn" type="number" min="1" placeholder="120"></div>
+      </div>
+      <div class="actions"><button class="btn" id="pGo">Calculate</button></div>
+      <div id="pErr" class="err"></div>
+      <div class="res" id="pRes"></div>
+      <div class="note">The Wilson interval is the recommended one, especially when n is small or the proportion is near 0% or 100%. The simple (Wald) interval is shown for comparison.</div>
+    </div>
+  </div>
+
+  <!-- CI for a mean -->
+  <div class="pane" id="p-mean">
+    <div class="sec">
+      <h3>95% confidence interval for a mean</h3>
+      <div class="grid">
+        <div><label>Mean</label><input id="mm" type="number" step="any" placeholder="62.4"></div>
+        <div><label>Standard deviation</label><input id="ms" type="number" step="any" min="0" placeholder="11.8"></div>
+        <div><label>Sample size (n)</label><input id="mn" type="number" min="2" placeholder="40"></div>
+      </div>
+      <div class="actions"><button class="btn" id="mGo">Calculate</button></div>
+      <div id="mErr" class="err"></div>
+      <div class="res" id="mRes"></div>
+      <div class="note">Uses the t distribution with n − 1 degrees of freedom.</div>
+    </div>
+  </div>
+
+  <!-- Cohen's d -->
+  <div class="pane" id="p-d">
+    <div class="sec">
+      <h3>Effect size between two groups (Cohen's d)</h3>
+      <div class="grid">
+        <div><label>Group 1 mean</label><input id="d1m" type="number" step="any" placeholder="68"></div>
+        <div><label>Group 1 SD</label><input id="d1s" type="number" step="any" min="0" placeholder="10"></div>
+        <div><label>Group 1 n</label><input id="d1n" type="number" min="2" placeholder="30"></div>
+        <div><label>Group 2 mean</label><input id="d2m" type="number" step="any" placeholder="61"></div>
+        <div><label>Group 2 SD</label><input id="d2s" type="number" step="any" min="0" placeholder="12"></div>
+        <div><label>Group 2 n</label><input id="d2n" type="number" min="2" placeholder="32"></div>
+      </div>
+      <div class="actions"><button class="btn" id="dGo">Calculate</button></div>
+      <div id="dErr" class="err"></div>
+      <div class="res" id="dRes"></div>
+      <div class="note">Rough guide (Cohen): 0.2 small, 0.5 medium, 0.8 large. Hedges' g corrects d for small samples.</div>
+    </div>
+  </div>
+
+  <!-- NNT -->
+  <div class="pane" id="p-nnt">
+    <div class="sec">
+      <h3>Risk difference and number needed to treat</h3>
+      <div class="note" style="margin-top:0">Compare how often an outcome happens with and without an intervention — for example, how many students pass with and without extra classes.</div>
+      <div class="grid" style="margin-top:10px">
+        <div><label>Intervention group: with outcome</label><input id="na" type="number" min="0" placeholder="42"></div>
+        <div><label>Intervention group: total</label><input id="nan" type="number" min="1" placeholder="60"></div>
+        <div><label>Comparison group: with outcome</label><input id="nb" type="number" min="0" placeholder="30"></div>
+        <div><label>Comparison group: total</label><input id="nbn" type="number" min="1" placeholder="60"></div>
+      </div>
+      <div class="actions"><button class="btn" id="nGo">Calculate</button></div>
+      <div id="nErr" class="err"></div>
+      <div class="res" id="nRes"></div>
+      <div class="note">NNT = 1 ÷ risk difference, rounded up. If the interval for the risk difference crosses zero, the NNT interval runs through infinity and the difference is not statistically clear.</div>
+    </div>
+  </div>
+
+  <!-- Cronbach's alpha -->
+  <div class="pane" id="p-alpha">
+    <div class="sec">
+      <h3>Cronbach's alpha (internal consistency)</h3>
+      <label>Paste scores — one person per line, one item per column</label>
+      <textarea id="aData" style="min-height:150px;font-family:ui-monospace,Menlo,monospace" placeholder="4 5 4 3 4
+3 4 3 3 3
+5 5 4 5 5
+2 3 2 2 3
+4 4 5 4 4"></textarea>
+      <div class="note" style="margin-top:4px">Separate values with spaces, commas or tabs (copying straight from Excel works). Lines with a missing value are left out.</div>
+      <div class="actions"><button class="btn" id="aGo">Calculate</button><button class="btn ghost" id="aEx">Load example</button></div>
+      <div id="aErr" class="err"></div>
+      <div class="res" id="aRes"></div>
+      <div id="aItems"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var $ = HSL.$, S = HSStats;
+  HSL.tabs();
+  function num(id) { var v = $(id).value; return v === '' ? NaN : Number(v); }
+  function card(k, v, c) { return '<div class="card"><div class="k">' + k + '</div><div class="v">' + v + '</div>' + (c ? '<div class="c">' + c + '</div>' : '') + '</div>'; }
+  function pct(x) { return (x * 100).toFixed(1) + '%'; }
+  function r(x, d) { return S.fmt(x, d === undefined ? 2 : d); }
+
+  $('pGo').onclick = function () {
+    var k = num('pk'), n = num('pn'); $('pErr').textContent = ''; $('pRes').innerHTML = '';
+    if (!(n > 0) || !(k >= 0) || k > n || k % 1 || n % 1) { $('pErr').textContent = 'Enter whole numbers with k between 0 and n.'; return; }
+    var p = k / n, w = S.wilsonCI(k, n), z = S.zCrit(0.05), se = Math.sqrt(p * (1 - p) / n);
+    $('pRes').innerHTML = card('Proportion', pct(p), k + ' of ' + n) +
+      card('95% CI (Wilson)', pct(w[0]) + ' – ' + pct(w[1]), 'Recommended') +
+      card('95% CI (Wald)', pct(Math.max(0, p - z * se)) + ' – ' + pct(Math.min(1, p + z * se)), 'Simple method');
+  };
+
+  $('mGo').onclick = function () {
+    var m = num('mm'), s = num('ms'), n = num('mn'); $('mErr').textContent = ''; $('mRes').innerHTML = '';
+    if (isNaN(m) || !(s >= 0) || !(n >= 2)) { $('mErr').textContent = 'Enter the mean, an SD of 0 or more, and n of at least 2.'; return; }
+    var se = s / Math.sqrt(n), t = S.tCrit(0.05, n - 1);
+    $('mRes').innerHTML = card('Mean', r(m), 'SD ' + r(s) + ', n = ' + n) +
+      card('Standard error', r(se, 3), 'SD ÷ √n') +
+      card('95% CI', r(m - t * se) + ' to ' + r(m + t * se), 't = ' + r(t, 3) + ', df = ' + (n - 1));
+  };
+
+  $('dGo').onclick = function () {
+    var m1 = num('d1m'), s1 = num('d1s'), n1 = num('d1n'), m2 = num('d2m'), s2 = num('d2s'), n2 = num('d2n');
+    $('dErr').textContent = ''; $('dRes').innerHTML = '';
+    if ([m1, s1, n1, m2, s2, n2].some(isNaN) || n1 < 2 || n2 < 2 || s1 < 0 || s2 < 0) { $('dErr').textContent = 'Fill in all six boxes (n of at least 2 in each group).'; return; }
+    var sp = Math.sqrt(((n1 - 1) * s1 * s1 + (n2 - 1) * s2 * s2) / (n1 + n2 - 2));
+    if (!sp) { $('dErr').textContent = 'The pooled SD is zero, so d cannot be calculated.'; return; }
+    var d = (m1 - m2) / sp, J = 1 - 3 / (4 * (n1 + n2) - 9), g = d * J;
+    var se = Math.sqrt((n1 + n2) / (n1 * n2) + d * d / (2 * (n1 + n2))), z = S.zCrit(0.05);
+    var a = Math.abs(d), size = a < 0.2 ? 'Very small' : a < 0.5 ? 'Small' : a < 0.8 ? 'Medium' : 'Large';
+    $('dRes').innerHTML = card("Cohen's d", r(d), size + ' effect') +
+      card('95% CI for d', r(d - z * se) + ' to ' + r(d + z * se), 'Approximate') +
+      card("Hedges' g", r(g), 'Small-sample corrected') +
+      card('Pooled SD', r(sp), 'Difference in means ' + r(m1 - m2));
+  };
+
+  $('nGo').onclick = function () {
+    var a = num('na'), an = num('nan'), b = num('nb'), bn = num('nbn'); $('nErr').textContent = ''; $('nRes').innerHTML = '';
+    if ([a, an, b, bn].some(isNaN) || an < 1 || bn < 1 || a > an || b > bn || a < 0 || b < 0) { $('nErr').textContent = 'Enter counts that are no larger than their group totals.'; return; }
+    var p1 = a / an, p2 = b / bn, rd = p1 - p2, z = S.zCrit(0.05);
+    var se = Math.sqrt(p1 * (1 - p1) / an + p2 * (1 - p2) / bn), lo = rd - z * se, hi = rd + z * se;
+    var out = card('Outcome rate', pct(p1) + ' vs ' + pct(p2), 'Intervention vs comparison') +
+      card('Risk difference', (rd * 100).toFixed(1) + ' points', '95% CI ' + (lo * 100).toFixed(1) + ' to ' + (hi * 100).toFixed(1)) +
+      card('Relative risk', p2 ? r(p1 / p2) : '—', 'Intervention ÷ comparison');
+    if (rd === 0) out += card('NNT', '∞', 'No difference between groups');
+    else {
+      var up = function (x) { return Math.ceil(1 / x - 1e-9); };
+      var nnt = up(Math.abs(rd)), lab = rd > 0 ? 'Number needed to treat' : 'Number needed to harm';
+      var ci = (lo > 0 || hi < 0) ? up(Math.max(Math.abs(lo), Math.abs(hi))) + ' to ' + up(Math.min(Math.abs(lo), Math.abs(hi))) : 'Interval crosses zero';
+      out += card(lab, nnt, '95% CI ' + ci);
+    }
+    $('nRes').innerHTML = out;
+  };
+
+  $('aEx').onclick = function () {
+    $('aData').value = '4 5 4 3 4\n3 4 3 3 3\n5 5 4 5 5\n2 3 2 2 3\n4 4 5 4 4\n3 3 4 3 2\n5 4 5 5 4\n2 2 3 2 2\n4 5 4 4 5\n3 4 3 4 3';
+  };
+  $('aGo').onclick = function () {
+    $('aErr').textContent = ''; $('aRes').innerHTML = ''; $('aItems').innerHTML = '';
+    var rows = $('aData').value.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean)
+      .map(function (l) { return l.split(/[\s,;]+/).map(function (x) { return x === '' ? null : x; }); });
+    if (!rows.length) { $('aErr').textContent = 'Paste some scores first.'; return; }
+    var k = rows[0].length;
+    if (rows.some(function (row) { return row.length !== k; })) { $('aErr').textContent = 'Every line must have the same number of items (' + k + ' on the first line).'; return; }
+    var res = S.cronbach(rows);
+    if (res.error) { $('aErr').textContent = res.error; return; }
+    $('aRes').innerHTML = card("Cronbach's alpha", r(res.alpha), res.strength.charAt(0).toUpperCase() + res.strength.slice(1)) +
+      card('Responses used', res.n, 'Complete lines') + card('Items', res.k, '');
+    var h = '<table class="t"><thead><tr><th>Item</th><th>Item–total correlation</th><th>Alpha if item dropped</th></tr></thead><tbody>';
+    res.items.forEach(function (it) {
+      var up = it.alphaIfDropped > res.alpha;
+      h += '<tr><td>Item ' + (it.index + 1) + '</td><td>' + r(it.itemTotal) + '</td><td' + (up ? ' style="color:#b7791f;font-weight:700"' : '') + '>' + r(it.alphaIfDropped) + (up ? ' ↑' : '') + '</td></tr>';
+    });
+    $('aItems').innerHTML = h + '</tbody></table><div class="note">↑ marks an item whose removal would raise alpha — check its wording. Item–total correlations below about 0.3 suggest a weak item.</div>';
+  };
+})();
+</script>
+</body>
+</html>

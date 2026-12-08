@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Health Sentinel">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="ios.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Notes — Health Sentinel</title>
+<style>
+  :root{--teal:#00695C;--teal-d:#004D40;--teal-l:#e0f2f1;--teal-l2:#f2faf8;--ink:#12312b;--mut:#5f7b74;--line:#d7e8e3;--bg:#f4f8f7;--red:#c0392b;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
+  .wrap{max-width:900px;margin:0 auto;padding:0 14px 40px}
+  .appbar{position:sticky;top:0;z-index:30;background:linear-gradient(135deg,var(--teal),var(--teal-d));color:#fff;padding:13px 16px;display:flex;align-items:center;gap:10px}
+  .appbar a.back{color:#fff;text-decoration:none;font-size:20px;font-weight:800}
+  .appbar h1{margin:0;font-size:18px;font-weight:700}
+  .sec{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:14px}
+  .sec h3{margin:0 0 8px;font-size:15px;color:var(--teal-d);display:flex;justify-content:space-between;align-items:center}
+  label{display:block;font-size:12.5px;font-weight:700;color:var(--ink);margin:8px 0 3px}
+  input,textarea{width:100%;padding:10px;border:1.5px solid var(--line);border-radius:9px;font-size:14px;font-family:inherit;background:#fff}
+  #body{min-height:180px;resize:vertical;line-height:1.5}
+  .actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .btn{border:none;border-radius:11px;padding:12px 16px;font-size:14px;font-weight:800;cursor:pointer}
+  .btn.primary{background:linear-gradient(135deg,var(--teal),var(--teal-d));color:#fff}
+  .btn.ghost{background:var(--teal-l);color:var(--teal-d)}
+  .btn.dang{background:#fdecec;color:var(--red)}
+  .btn.grow{flex:1;min-width:120px}
+  .search{width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:11px;font-size:14px;background:#fff;margin-bottom:4px}
+  .nlist{display:flex;flex-direction:column;gap:8px;margin-top:4px}
+  .ncard{border:1px solid var(--line);border-radius:12px;padding:12px 13px;background:#fff;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+  .ncard:hover{border-color:var(--teal);box-shadow:0 3px 10px rgba(0,60,50,.08)}
+  .ncard.active{border-color:var(--teal);background:var(--teal-l2)}
+  .ncard .nt{font-weight:800;color:var(--teal-d);font-size:14.5px;margin-bottom:2px}
+  .ncard .ns{font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .ncard .nd{font-size:11px;color:#9bb0aa;margin-top:4px}
+  .empty{color:var(--mut);font-size:13px;text-align:center;padding:16px}
+  .cnt{font-size:12px;color:var(--mut);font-weight:600}
+  .note{font-size:12px;color:var(--mut);margin-top:10px}
+</style>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="auth.css">
+<script src="crypto-js.js"></script>
+<script src="auth.js"></script>
+<link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="lite-theme.css">
+<script src="lite-ui.js" defer></script>
+</head>
+<body>
+<div class="appbar"><a class="back" href="index.html">←</a><h1>Notes</h1></div>
+<div class="wrap">
+
+  <div class="sec">
+    <h3><span id="edTitle">New note</span><button type="button" class="btn ghost" id="newBtn">+ New</button></h3>
+    <label>Title</label><input id="title" placeholder="e.g. Meeting points, reading list, ideas…">
+    <label>Note</label><textarea id="body" placeholder="Type anything you want to keep for later reference. Saved only on this device."></textarea>
+    <div class="actions">
+      <button type="button" class="btn primary grow" id="saveBtn">Save note</button>
+      <button type="button" class="btn dang" id="delBtn">Delete</button>
+    </div>
+    <div class="note"><i class=ti-lock aria-hidden=true></i> Notes are stored only on this device. In account mode they are encrypted with your password.</div>
+  </div>
+
+  <div class="sec">
+    <h3>Saved notes <span class="cnt" id="count"></span></h3>
+    <input class="search" id="search" placeholder="Search your notes…" autocomplete="off">
+    <div class="nlist" id="list"></div>
+    <div class="empty" id="empty" style="display:none">No notes yet. Type above and press <b>Save note</b>.</div>
+  </div>
+
+</div>
+
+<script>
+function $(id){return document.getElementById(id)}
+var KEY='hs_notes', notes=[], curId=null;
+function load(){ try{notes=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){notes=[];} if(!Array.isArray(notes))notes=[]; }
+function save(){ try{localStorage.setItem(KEY,JSON.stringify(notes));}catch(e){} }
+function uid(){ return 'n'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function fmt(ts){ var d=new Date(ts); if(isNaN(d))return''; var m=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']; function p(n){return(n<10?'0':'')+n;} return d.getDate()+' '+m[d.getMonth()]+' '+d.getFullYear()+', '+p(d.getHours())+':'+p(d.getMinutes()); }
+function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+
+function clearEditor(){ curId=null; $('title').value=''; $('body').value=''; $('edTitle').textContent='New note'; render(); $('title').focus(); }
+function loadNote(id){ var n=notes.filter(function(x){return x.id===id;})[0]; if(!n)return; curId=id; $('title').value=n.title||''; $('body').value=n.body||''; $('edTitle').textContent='Editing note'; render(); window.scrollTo({top:0,behavior:'smooth'}); }
+
+function doSave(){
+  var t=$('title').value.trim(), b=$('body').value;
+  if(!t && !b.trim()){ alert('Write something first.'); return; }
+  if(!t) t='(untitled)';
+  var now=Date.now();
+  if(curId){ var n=notes.filter(function(x){return x.id===curId;})[0]; if(n){ n.title=t; n.body=b; n.updated=now; } }
+  else { curId=uid(); notes.push({id:curId,title:t,body:b,updated:now,created:now}); }
+  save(); $('edTitle').textContent='Editing note'; render();
+}
+function doDelete(){
+  if(!curId){ clearEditor(); return; }
+  if(!confirm('Delete this note?'))return;
+  notes=notes.filter(function(x){return x.id!==curId;}); save(); clearEditor();
+}
+
+function render(){
+  var q=($('search').value||'').trim().toLowerCase();
+  var arr=notes.slice().sort(function(a,b){return b.updated-a.updated;});
+  if(q) arr=arr.filter(function(n){return (n.title+' '+n.body).toLowerCase().indexOf(q)>-1;});
+  $('count').textContent=notes.length?('· '+notes.length+(notes.length===1?' note':' notes')):'';
+  var list=$('list'); list.innerHTML='';
+  $('empty').style.display=(notes.length===0)?'block':'none';
+  arr.forEach(function(n){
+    var snip=(n.body||'').replace(/\s+/g,' ').trim().slice(0,90);
+    var c=document.createElement('div'); c.className='ncard'+(n.id===curId?' active':'');
+    c.innerHTML='<div class="nt">'+esc(n.title||'(untitled)')+'</div>'+(snip?'<div class="ns">'+esc(snip)+'</div>':'')+'<div class="nd">'+fmt(n.updated)+'</div>';
+    c.addEventListener('click',function(){ loadNote(n.id); });
+    list.appendChild(c);
+  });
+  if(q && arr.length===0 && notes.length){ list.innerHTML='<div class="empty">No notes match “'+esc(q)+'”.</div>'; }
+}
+
+load();
+$('saveBtn').addEventListener('click',doSave);
+$('delBtn').addEventListener('click',doDelete);
+$('newBtn').addEventListener('click',clearEditor);
+$('search').addEventListener('input',render);
+render();
+</script>
+
+<div id="hs-nav">
+<a id="hs-back" href="#" title="Go back" onclick="if(history.length>1){history.back();}else{location.href='index.html';}return false;">‹ Back</a>
+<a id="hs-home" href="index.html" title="Main menu">⌂ Menu</a>
+</div>
+<style id="hs-nav-css">#hs-nav{position:fixed;top:10px;right:14px;z-index:99999;display:flex;gap:8px}
+#hs-nav a{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.95);color:#16324a;font-family:'DM Sans',-apple-system,'Segoe UI',Roboto,system-ui,Arial,sans-serif;font-weight:700;font-size:13px;line-height:1;padding:9px 14px;border-radius:22px;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.22);border:1px solid rgba(0,0,0,.06);transition:transform .15s,background .15s}
+#hs-nav a:hover{background:#fff;transform:translateY(-1px)}
+#hs-home{background:#16324a;color:#fff;border-color:#16324a}
+#hs-home:hover{background:#0f2436}
+@media print{#hs-nav{display:none!important}}</style>
+</body>
+</html>

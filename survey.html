@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Health Sentinel">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="ios.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Questionnaire Builder — Health Sentinel</title>
+<link rel="stylesheet" href="lite.css">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="auth.css">
+<style>
+  .q{border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:var(--surface)}
+  .q .hd{display:flex;gap:8px;align-items:center;justify-content:space-between}
+  .q .num{font-weight:800;color:var(--teal-d)}
+  .opt{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;margin-top:6px;font-size:14px;cursor:pointer}
+  .opt input{margin:0}
+  .rate{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .rate label{margin:0;display:inline-flex;align-items:center;justify-content:center;min-width:42px;padding:9px;border:1.5px solid var(--line);border-radius:10px;cursor:pointer;font-weight:700}
+  .rate input{display:none}
+  .rate input:checked+span{color:#fff}
+  .rate label:has(input:checked){background:var(--teal);color:#fff;border-color:var(--teal)}
+  .req{color:var(--red)}
+  .crumb{font-size:12.5px;color:var(--mut);margin-top:12px}
+  .crumb a{color:var(--teal);font-weight:700;cursor:pointer}
+</style>
+<script src="crypto-js.js"></script>
+<script src="auth.js"></script>
+<script src="lite.js"></script>
+<link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="lite-theme.css">
+<script src="lite-ui.js" defer></script>
+</head>
+<body>
+<div class="appbar"><a class="back" href="index.html">←</a><h1>Questionnaire Builder</h1></div>
+<div class="wrap" id="app"></div>
+
+<script>
+(function () {
+  var $ = HSL.$, esc = HSL.esc, KEY = 'hs_surveys_v1';
+  var DB = HSL.load(KEY, { surveys: [] });
+  var view = 'list', cur = null;
+  var TYPES = [
+    ['text', 'Short answer'], ['longtext', 'Long answer'], ['number', 'Number'],
+    ['single', 'One choice'], ['multi', 'Several choices'], ['yesno', 'Yes / No'],
+    ['rating', 'Rating scale'], ['date', 'Date']
+  ];
+  function tname(t) { for (var i = 0; i < TYPES.length; i++) if (TYPES[i][0] === t) return TYPES[i][1]; return t; }
+  function save() { HSL.save(KEY, DB); }
+  function get(id) { return DB.surveys.filter(function (s) { return s.id === id; })[0]; }
+  function go(v, id) { view = v; if (id !== undefined) cur = id; render(); window.scrollTo(0, 0); }
+  window.SV = { go: go };
+
+  function render() {
+    var s = cur ? get(cur) : null;
+    if (view !== 'list' && !s) view = 'list';
+    $('app').innerHTML = view === 'list' ? listView() : view === 'edit' ? editView(s) : view === 'collect' ? collectView(s) : responsesView(s);
+    bind(s);
+  }
+
+  /* ----------------------------------------------------------------- list */
+  function listView() {
+    var h = '<div class="sec"><h3>Your questionnaires<button class="btn sm" id="newBtn">+ New</button></h3>';
+    if (!DB.surveys.length) {
+      h += '<div class="empty">Design a questionnaire, collect answers on this phone (no internet needed), then send them to Study Data &amp; Analysis to analyse.<br><br><button class="btn ghost sm" id="exBtn">Load an example</button></div>';
+    } else {
+      h += '<div class="list">';
+      DB.surveys.slice().sort(function (a, b) { return b.updated - a.updated; }).forEach(function (s) {
+        h += '<div class="item" onclick="SV.go(\'edit\',\'' + s.id + '\')"><div class="t">' + esc(s.name) + '</div><div class="s">' +
+          s.questions.length + ' question(s) · ' + s.responses.length + ' response(s)</div></div>';
+      });
+      h += '</div>';
+    }
+    return h + '</div><div class="note">Answers are stored only on this device. In account mode they are encrypted with your password.</div>';
+  }
+
+  /* ----------------------------------------------------------------- edit */
+  function editView(s) {
+    var h = '<div class="crumb"><a onclick="SV.go(\'list\')">All questionnaires</a> › ' + esc(s.name) + '</div>';
+    h += '<div class="sec"><h3>Details</h3><label>Title</label><input id="sName" value="' + esc(s.name) + '">' +
+      '<label>Introduction shown to respondents</label><textarea id="sIntro" placeholder="Thank you for taking part. This survey takes about 5 minutes. Your answers are anonymous.">' + esc(s.intro || '') + '</textarea>' +
+      '<div class="actions"><button class="btn" onclick="SV.go(\'collect\')"><i class=ti-player-play aria-hidden=true></i> Collect responses</button>' +
+      '<button class="btn ghost" onclick="SV.go(\'responses\')"><i class=ti-clipboard-list aria-hidden=true></i> Responses (' + s.responses.length + ')</button></div></div>';
+    h += '<div class="sec"><h3>Questions<span class="pill">' + s.questions.length + '</span></h3>';
+    if (s.responses.length) h += '<div class="note" style="margin-top:0">Responses already exist. Changing a question\'s type or choices can make earlier answers fit badly — add new questions rather than changing old ones where you can.</div>';
+    s.questions.forEach(function (q, i) {
+      h += '<div class="q" data-i="' + i + '"><div class="hd"><span class="num">Q' + (i + 1) + '</span>' +
+        '<select class="qt" style="width:auto;flex:1">' + TYPES.map(function (t) { return '<option value="' + t[0] + '"' + (q.type === t[0] ? ' selected' : '') + '>' + t[1] + '</option>'; }).join('') + '</select>' +
+        '<button class="btn ghost sm qup" title="Move up">↑</button><button class="btn dang sm qdel" title="Delete">✕</button></div>' +
+        '<label>Question</label><input class="qx" value="' + esc(q.text) + '" placeholder="Type the question">';
+      if (q.type === 'single' || q.type === 'multi') h += '<label>Choices (one per line)</label><textarea class="qo" placeholder="First choice\nSecond choice">' + esc((q.options || []).join('\n')) + '</textarea>';
+      if (q.type === 'number') h += '<div class="grid" style="margin-top:8px"><div><label>Lowest allowed</label><input class="qmin" type="number" value="' + esc(q.min) + '"></div><div><label>Highest allowed</label><input class="qmax" type="number" value="' + esc(q.max) + '"></div></div>';
+      if (q.type === 'rating') h += '<div class="grid" style="margin-top:8px"><div><label>Scale from 1 to</label><select class="qmax">' + [3, 4, 5, 7, 10].map(function (n) { return '<option' + (String(q.max || 5) === String(n) ? ' selected' : '') + '>' + n + '</option>'; }).join('') + '</select></div><div><label>Label for 1</label><input class="qlo" value="' + esc(q.lo || '') + '" placeholder="Strongly disagree"></div><div><label>Label for top</label><input class="qhi" value="' + esc(q.hi || '') + '" placeholder="Strongly agree"></div></div>';
+      h += '<label style="display:flex;align-items:center;gap:6px;margin-top:10px"><input type="checkbox" class="qr"' + (q.required ? ' checked' : '') + '> Answer required</label></div>';
+    });
+    h += '<div class="actions"><button class="btn ghost" id="addQ">+ Add question</button><button class="btn" id="saveS">Save</button></div></div>';
+    h += '<div class="sec"><h3>Remove</h3><button class="btn dang" id="delS">Delete this questionnaire and its responses</button><div class="note">You can undo for a few seconds after deleting.</div></div>';
+    return h;
+  }
+  function readEdit(s) {
+    s.name = $('sName').value.trim() || 'Untitled questionnaire';
+    s.intro = $('sIntro').value;
+    Array.prototype.forEach.call(document.querySelectorAll('.q'), function (el) {
+      var q = s.questions[+el.getAttribute('data-i')]; if (!q) return;
+      q.text = el.querySelector('.qx').value.trim();
+      q.required = el.querySelector('.qr').checked;
+      var o = el.querySelector('.qo'); if (o) q.options = o.value.split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean);
+      var mn = el.querySelector('.qmin'); if (mn) q.min = mn.value;
+      var mx = el.querySelector('.qmax'); if (mx) q.max = mx.value;
+      var lo = el.querySelector('.qlo'); if (lo) q.lo = lo.value;
+      var hi = el.querySelector('.qhi'); if (hi) q.hi = hi.value;
+    });
+    s.updated = Date.now();
+  }
+
+  /* -------------------------------------------------------------- collect */
+  function collectView(s) {
+    var h = '<div class="crumb"><a onclick="SV.go(\'edit\')">' + esc(s.name) + '</a> › Collect</div>';
+    h += '<div class="sec"><h3>' + esc(s.name) + '<span class="pill">Response ' + (s.responses.length + 1) + '</span></h3>';
+    if (s.intro) h += '<div class="note" style="margin-top:0;white-space:pre-wrap">' + esc(s.intro) + '</div>';
+    if (!s.questions.length) return h + '<div class="empty">Add some questions first.</div></div>';
+    s.questions.forEach(function (q, i) {
+      var nm = 'a_' + q.id;
+      h += '<div class="q" data-q="' + q.id + '"><div><b>' + (i + 1) + '. ' + esc(q.text || '(no question text)') + '</b>' + (q.required ? ' <span class="req">*</span>' : '') + '</div>';
+      if (q.type === 'text') h += '<input name="' + nm + '" style="margin-top:6px">';
+      else if (q.type === 'longtext') h += '<textarea name="' + nm + '" style="margin-top:6px"></textarea>';
+      else if (q.type === 'number') h += '<input name="' + nm + '" type="number" step="any" style="margin-top:6px"' + (q.min !== '' && q.min != null ? ' min="' + esc(q.min) + '"' : '') + (q.max !== '' && q.max != null ? ' max="' + esc(q.max) + '"' : '') + '>';
+      else if (q.type === 'date') h += '<input name="' + nm + '" type="date" style="margin-top:6px">';
+      else if (q.type === 'yesno') h += ['Yes', 'No'].map(function (o, j) { return '<label class="opt"><input type="radio" name="' + nm + '" value="' + (j ? '0' : '1') + '">' + o + '</label>'; }).join('');
+      else if (q.type === 'single') h += (q.options || []).map(function (o, j) { return '<label class="opt"><input type="radio" name="' + nm + '" value="' + (j + 1) + '">' + esc(o) + '</label>'; }).join('');
+      else if (q.type === 'multi') h += (q.options || []).map(function (o, j) { return '<label class="opt"><input type="checkbox" name="' + nm + '" value="' + (j + 1) + '">' + esc(o) + '</label>'; }).join('');
+      else if (q.type === 'rating') {
+        var mx = +q.max || 5; h += '<div class="rate">';
+        for (var v = 1; v <= mx; v++) h += '<label><input type="radio" name="' + nm + '" value="' + v + '"><span>' + v + '</span></label>';
+        h += '</div>' + ((q.lo || q.hi) ? '<div class="note" style="margin-top:4px">1 = ' + esc(q.lo || '') + (q.hi ? ' · ' + mx + ' = ' + esc(q.hi) : '') + '</div>' : '');
+      }
+      h += '<div class="err" id="e_' + q.id + '"></div></div>';
+    });
+    return h + '<div class="actions"><button class="btn" id="submitR">Save response</button></div></div>';
+  }
+  function readAnswers(s) {
+    var ans = {}, ok = true, first = null;
+    s.questions.forEach(function (q) {
+      var nm = 'a_' + q.id, v = '', e = $('e_' + q.id); e.textContent = '';
+      if (q.type === 'multi') {
+        v = Array.prototype.map.call(document.querySelectorAll('input[name="' + nm + '"]:checked'), function (x) { return x.value; });
+        if (q.required && !v.length) { e.textContent = 'Choose at least one.'; ok = false; }
+      } else if (q.type === 'single' || q.type === 'yesno' || q.type === 'rating') {
+        var c = document.querySelector('input[name="' + nm + '"]:checked'); v = c ? c.value : '';
+        if (q.required && v === '') { e.textContent = 'Choose an answer.'; ok = false; }
+      } else {
+        var el = document.querySelector('[name="' + nm + '"]'); v = el ? el.value.trim() : '';
+        if (q.required && v === '') { e.textContent = 'This answer is required.'; ok = false; }
+        if (q.type === 'number' && v !== '') {
+          var n = Number(v);
+          if (isNaN(n)) { e.textContent = 'Enter a number.'; ok = false; }
+          else if (q.min !== '' && q.min != null && n < +q.min) { e.textContent = 'Must be at least ' + q.min + '.'; ok = false; }
+          else if (q.max !== '' && q.max != null && n > +q.max) { e.textContent = 'Must be at most ' + q.max + '.'; ok = false; }
+        }
+      }
+      if (!ok && !first && e.textContent) first = e;
+      ans[q.id] = v;
+    });
+    if (first) first.scrollIntoView({ block: 'center' });
+    return ok ? ans : null;
+  }
+
+  /* ------------------------------------------------------------ responses */
+  function display(q, v) {
+    if (v === '' || v == null || (Array.isArray(v) && !v.length)) return '';
+    if (q.type === 'yesno') return v === '1' ? 'Yes' : 'No';
+    if (q.type === 'single') return (q.options || [])[+v - 1] || v;
+    if (q.type === 'multi') return v.map(function (x) { return (q.options || [])[+x - 1] || x; }).join('; ');
+    return String(v);
+  }
+  function responsesView(s) {
+    var h = '<div class="crumb"><a onclick="SV.go(\'edit\')">' + esc(s.name) + '</a> › Responses</div>';
+    h += '<div class="sec"><h3>Responses<span class="pill">' + s.responses.length + '</span></h3>';
+    h += '<div class="actions" style="margin-top:0"><button class="btn" id="toLab"><i class=ti-chart-line aria-hidden=true></i> Send to Study Data &amp; Analysis</button><button class="btn ghost" id="csv"><i class=ti-download aria-hidden=true></i> Export CSV</button></div>';
+    if (!s.responses.length) return h + '<div class="empty">No responses yet.</div></div>';
+    h += '<div style="overflow-x:auto"><table class="t"><thead><tr><th>#</th>' + s.questions.map(function (q, i) { return '<th>Q' + (i + 1) + '</th>'; }).join('') + '<th></th></tr></thead><tbody>';
+    s.responses.forEach(function (r, i) {
+      h += '<tr><td>' + (i + 1) + '</td>' + s.questions.map(function (q) { return '<td>' + esc(display(q, r.answers[q.id])) + '</td>'; }).join('') +
+        '<td><button class="btn dang sm rdel" data-i="' + i + '">✕</button></td></tr>';
+    });
+    return h + '</tbody></table></div><div class="note">Q numbers match the order of your questions.</div></div>';
+  }
+  function csvOf(s) {
+    function c(x) { x = String(x == null ? '' : x); return /[",\n]/.test(x) ? '"' + x.replace(/"/g, '""') + '"' : x; }
+    var lines = [['Response'].concat(s.questions.map(function (q) { return q.text; })).map(c).join(',')];
+    s.responses.forEach(function (r, i) { lines.push([i + 1].concat(s.questions.map(function (q) { return display(q, r.answers[q.id]); })).map(c).join(',')); });
+    return lines.join('\n');
+  }
+  /** Builds (or refreshes) a study in Study Data & Analysis from the responses. */
+  function sendToLab(s) {
+    var lab = HSL.load('hs_datalab_v1', { studies: [], openId: null });
+    if (!lab || !lab.studies) lab = { studies: [], openId: null };
+    var V = [], map = [];
+    function v(name, label, type, extra) {
+      var o = { id: HSL.uid(), name: name, label: label, type: type, required: false, min: '', max: '', codes: [], derived: null, skip: null };
+      for (var k in extra) o[k] = extra[k];
+      V.push(o); return o;
+    }
+    s.questions.forEach(function (q, i) {
+      var nm = 'q' + (i + 1), lab0 = q.text || ('Question ' + (i + 1));
+      if (q.type === 'multi') {
+        (q.options || []).forEach(function (o, j) {
+          v(nm + '_' + (j + 1), lab0 + ': ' + o, 'yesno', {});
+          map.push(function (r) { return (r.answers[q.id] || []).indexOf(String(j + 1)) > -1 ? '1' : '0'; });
+        });
+        return;
+      }
+      if (q.type === 'single') v(nm, lab0, 'category', { codes: (q.options || []).map(function (o, j) { return { v: String(j + 1), l: o }; }) });
+      else if (q.type === 'yesno') v(nm, lab0, 'yesno', {});
+      else if (q.type === 'number') v(nm, lab0, 'number', { min: q.min == null ? '' : String(q.min), max: q.max == null ? '' : String(q.max) });
+      else if (q.type === 'rating') v(nm, lab0, 'number', { min: '1', max: String(+q.max || 5) });
+      else if (q.type === 'date') v(nm, lab0, 'date', {});
+      else v(nm, lab0, 'text', {});
+      map.push(function (r) { var x = r.answers[q.id]; if (x == null) return ''; return (q.type === 'number' || q.type === 'rating') && x !== '' ? Number(x) : x; });
+    });
+    var rows = s.responses.map(function (r) {
+      var o = { __id: HSL.uid() };
+      V.forEach(function (vv, i) { o[vv.name] = map[i](r); });
+      return o;
+    });
+    var st = lab.studies.filter(function (x) { return x.fromSurvey === s.id; })[0];
+    if (st) { st.vars = V; st.rows = rows; st.updated = Date.now(); st.name = 'Survey - ' + s.name; }
+    else {
+      st = { id: HSL.uid(), name: 'Survey - ' + s.name, notes: 'Created from the Questionnaire Builder.', created: Date.now(), updated: Date.now(), vars: V, rows: rows, fromSurvey: s.id };
+      lab.studies.push(st);
+    }
+    lab.openId = st.id;
+    if (HSL.save('hs_datalab_v1', lab)) {
+      HSL.toast('Sent ' + rows.length + ' response(s) to Study Data & Analysis');
+      setTimeout(function () { location.href = 'datalab.html'; }, 900);
+    }
+  }
+
+  /* ---------------------------------------------------------------- events */
+  function bind(s) {
+    if (view === 'list') {
+      var nb = $('newBtn');
+      if (nb) nb.onclick = function () {
+        var n = { id: HSL.uid(), name: 'New questionnaire', intro: '', questions: [{ id: HSL.uid(), type: 'text', text: '', required: false }], responses: [], created: Date.now(), updated: Date.now() };
+        DB.surveys.push(n); save(); go('edit', n.id);
+      };
+      var ex = $('exBtn');
+      if (ex) ex.onclick = function () {
+        var Q = function (type, text, extra) { var q = { id: HSL.uid(), type: type, text: text, required: true }; for (var k in extra) q[k] = extra[k]; return q; };
+        var n = { id: HSL.uid(), name: 'Student study habits (example)', intro: 'This short survey asks about your study habits. It takes about 2 minutes and your answers are anonymous.', created: Date.now(), updated: Date.now(), responses: [],
+          questions: [
+            Q('number', 'Age (years)', { min: '16', max: '40' }),
+            Q('single', 'Year of study', { options: ['First year', 'Second year', 'Third year'] }),
+            Q('number', 'Hours of study per week', { min: '0', max: '80' }),
+            Q('yesno', 'Do you use a study planner?'),
+            Q('multi', 'Where do you usually study?', { options: ['Library', 'Hostel or home', 'Classroom', 'Café or outdoors'], required: false }),
+            Q('rating', 'I feel prepared for exams', { max: '5', lo: 'Strongly disagree', hi: 'Strongly agree' }),
+            Q('longtext', 'What would help you study better?', { required: false })
+          ] };
+        DB.surveys.push(n); save(); go('edit', n.id);
+      };
+    }
+    if (view === 'edit') {
+      Array.prototype.forEach.call(document.querySelectorAll('.q'), function (el) {
+        var i = +el.getAttribute('data-i');
+        el.querySelector('.qt').onchange = function () { readEdit(s); s.questions[i].type = this.value; if ((this.value === 'single' || this.value === 'multi') && !(s.questions[i].options || []).length) s.questions[i].options = ['Option 1', 'Option 2']; save(); render(); };
+        el.querySelector('.qdel').onclick = function () { readEdit(s); var gone = s.questions.splice(i, 1)[0]; save(); render(); HSL.undo('Question ' + (i + 1) + ' deleted', function () { s.questions.splice(i, 0, gone); save(); render(); }); };
+        el.querySelector('.qup').onclick = function () { if (!i) return; readEdit(s); var t = s.questions[i - 1]; s.questions[i - 1] = s.questions[i]; s.questions[i] = t; save(); render(); };
+      });
+      $('addQ').onclick = function () { readEdit(s); s.questions.push({ id: HSL.uid(), type: 'text', text: '', required: false }); save(); render(); setTimeout(function () { var qs = document.querySelectorAll('.q'); if (qs.length) qs[qs.length - 1].scrollIntoView({ block: 'center' }); }, 50); };
+      $('saveS').onclick = function () { readEdit(s); save(); HSL.toast('Saved'); };
+      $('delS').onclick = function () { var at = DB.surveys.indexOf(s); DB.surveys.splice(at, 1); save(); go('list', null); HSL.undo('"' + s.name + '" deleted', function () { DB.surveys.splice(at, 0, s); save(); go('edit', s.id); }); };
+      ['sName', 'sIntro'].forEach(function (id) { $(id).onchange = function () { readEdit(s); save(); }; });
+      Array.prototype.forEach.call(document.querySelectorAll('.q input,.q textarea'), function (el) { el.addEventListener('change', function () { readEdit(s); save(); }); });
+    }
+    if (view === 'collect' && $('submitR')) {
+      $('submitR').onclick = function () {
+        var a = readAnswers(s); if (!a) return;
+        s.responses.push({ __id: HSL.uid(), at: Date.now(), answers: a }); s.updated = Date.now(); save();
+        HSL.toast('Response ' + s.responses.length + ' saved'); render(); window.scrollTo(0, 0);
+      };
+    }
+    if (view === 'responses') {
+      $('toLab').onclick = function () { if (!s.responses.length) { HSL.toast('No responses to send yet'); return; } sendToLab(s); };
+      $('csv').onclick = function () { HSL.download(s.name.replace(/[^\w\- ]+/g, '').trim() + '.csv', csvOf(s), 'text/csv'); };
+      Array.prototype.forEach.call(document.querySelectorAll('.rdel'), function (b) {
+        b.onclick = function () { var i = +b.getAttribute('data-i'); var gone = s.responses.splice(i, 1)[0]; save(); render(); HSL.undo('Response ' + (i + 1) + ' deleted', function () { s.responses.splice(i, 0, gone); save(); render(); }); };
+      });
+    }
+  }
+  render();
+})();
+</script>
+</body>
+</html>

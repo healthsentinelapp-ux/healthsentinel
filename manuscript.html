@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Health Sentinel">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="ios.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Manuscript Helper — Health Sentinel</title>
+<link rel="stylesheet" href="lite.css">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="auth.css">
+<style>
+  .wc{font-size:12px;font-weight:700;color:var(--mut)}
+  .wc.over{color:var(--red)}
+  .guide{font-size:12.5px;color:var(--mut);background:var(--teal-l2);border-radius:9px;padding:8px 10px;margin:4px 0 6px}
+  .ck{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
+  .ck input{margin-top:3px}
+  .bar{height:8px;background:var(--teal-l);border-radius:99px;overflow:hidden;margin-top:6px}
+  .bar>div{height:100%;background:var(--teal)}
+  .crumb{font-size:12.5px;color:var(--mut);margin-top:12px}
+  .crumb a{color:var(--teal);font-weight:700;cursor:pointer}
+</style>
+<script src="crypto-js.js"></script>
+<script src="auth.js"></script>
+<script src="lite.js"></script>
+<link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="lite-theme.css">
+<script src="lite-ui.js" defer></script>
+</head>
+<body>
+<div class="appbar"><a class="back" href="index.html">←</a><h1>Manuscript Helper</h1></div>
+<div class="wrap" id="app"></div>
+
+<script>
+(function () {
+  var $ = HSL.$, esc = HSL.esc, KEY = 'hs_manuscripts_v1';
+  var DB = HSL.load(KEY, { items: [] }), cur = null;
+
+  var SECTIONS = [
+    ['title', 'Title', 'Say what was studied, in whom, and the design — for example "… a cross-sectional study". Avoid abbreviations.', 0],
+    ['abstract', 'Abstract', 'Structured: background, objective, methods, results with the key numbers, conclusion. Most journals allow 200–300 words.', 1],
+    ['intro', 'Introduction', 'What is known, what is not known (the gap), and why it matters. End with a clear aim or objective. Keep it to 3–4 short paragraphs.', 2],
+    ['methods', 'Methods', 'Design, setting and dates, participants and how they were chosen, sample size, variables and how they were measured, statistical analysis, and ethics approval.', 2],
+    ['results', 'Results', 'Participant flow first, then the main finding, then secondary findings. Give numbers with confidence intervals. Do not repeat every table value in the text, and do not interpret here.', 2],
+    ['discussion', 'Discussion', 'Main finding in one or two sentences, comparison with other studies, possible explanations, strengths and limitations, and what it means in practice.', 2],
+    ['conclusion', 'Conclusion', 'One short paragraph that answers the aim. Do not claim more than the data show.', 2],
+    ['refs', 'References', 'One per line. Check each one against the journal\'s style — Vancouver (numbered) or APA (author–year).', 0]
+  ];
+  var TYPES = { original: ['Original article', 3500, 250], review: ['Review', 5000, 250], short: ['Short communication', 1500, 150], case: ['Case report', 1500, 150], letter: ['Letter to the editor', 600, 0] };
+
+  /* Short paraphrased reminders of the main items. The full official checklists are on the EQUATOR Network website. */
+  var CHECK = {
+    STROBE: ['Observational studies (cohort, case-control, cross-sectional)', ['Design named in the title or abstract', 'Background and objectives stated', 'Setting, locations and dates of recruitment and data collection', 'Eligibility criteria and how participants were selected', 'All variables clearly defined (outcomes, exposures, confounders)', 'Data sources and measurement methods', 'Efforts to reduce bias', 'How the sample size was reached', 'Statistical methods, including handling of missing data', 'Numbers at each stage of the study (a flow diagram helps)', 'Characteristics of participants', 'Main results with confidence intervals', 'Limitations discussed', 'Generalisability discussed', 'Funding stated']],
+    CONSORT: ['Randomised trials', ['"Randomised" in the title', 'Trial design and allocation ratio', 'Eligibility criteria and settings', 'Interventions described in enough detail to repeat', 'Pre-specified primary and secondary outcomes', 'How sample size was determined', 'How the random sequence was generated', 'How allocation was concealed', 'Who was blinded', 'Participant flow diagram with numbers at each stage', 'Baseline characteristics table', 'Results for each outcome with effect size and confidence interval', 'Harms reported', 'Trial registration number', 'Protocol and funding stated']],
+    PRISMA: ['Systematic reviews and meta-analyses', ['Identified as a systematic review in the title', 'Objectives stated clearly', 'Eligibility criteria', 'All information sources and the date last searched', 'Full search strategy for at least one database', 'Selection process (how many reviewers, independently or not)', 'Data collection process', 'Risk-of-bias assessment method', 'Synthesis methods', 'Flow diagram of records screened and included', 'Characteristics of included studies', 'Risk of bias in each study', 'Results of syntheses with confidence intervals', 'Certainty of evidence', 'Registration and protocol']],
+    STARD: ['Test accuracy studies', ['Identified as an accuracy study in the title or abstract', 'Study objectives and hypotheses', 'Whether data collection was planned before (prospective) or after (retrospective)', 'Eligibility criteria and setting', 'Index test described in enough detail to repeat', 'Reference standard described, with its rationale', 'Cut-offs stated and whether they were pre-specified', 'Whether readers of each test were blinded to the other', 'Flow of participants with a diagram', 'Cross-tabulation of index test against reference standard', 'Sensitivity, specificity and confidence intervals', 'Indeterminate results and missing data reported', 'Limitations and intended use of the test']],
+    CARE: ['Case reports', ['"Case report" in the title', 'Short abstract: background, case summary, conclusion', 'What is new or important about this case', 'Relevant background information about the person', 'Timeline of key events', 'Assessments and their results', 'Actions taken and why', 'Follow-up and outcomes', 'Strengths and limitations of the report', 'Main take-away lessons', 'Consent obtained']],
+    SRQR: ['Qualitative research', ['Qualitative approach named (e.g. phenomenology, grounded theory)', 'Researcher characteristics and reflexivity', 'Context and setting', 'Sampling strategy and why', 'Ethics approval and consent', 'Data collection methods and instruments', 'Data processing and analysis', 'Techniques to improve trustworthiness', 'Themes supported by quotations', 'Links to earlier work and theory', 'Limitations']]
+  };
+
+  function save() { HSL.save(KEY, DB); }
+  function get(id) { return DB.items.filter(function (x) { return x.id === id; })[0]; }
+  function wc(t) { t = (t || '').trim(); return t ? t.split(/\s+/).length : 0; }
+  function go(id) { cur = id; render(); window.scrollTo(0, 0); }
+  window.MS = { go: go };
+
+  function render() {
+    var m = cur ? get(cur) : null;
+    $('app').innerHTML = m ? editor(m) : list();
+    bind(m);
+  }
+  function list() {
+    var h = '<div class="sec"><h3>Your manuscripts<button class="btn sm" id="newM">+ New</button></h3>';
+    if (!DB.items.length) h += '<div class="empty">Write section by section with a guide for each part, live word counts against the journal\'s limit, and a reporting checklist to tick off before you submit.</div>';
+    else {
+      h += '<div class="list">';
+      DB.items.slice().sort(function (a, b) { return b.updated - a.updated; }).forEach(function (m) {
+        var total = mainWords(m);
+        h += '<div class="item" onclick="MS.go(\'' + m.id + '\')"><div class="t">' + esc(m.s.title || 'Untitled manuscript') + '</div><div class="s">' + esc(TYPES[m.type][0]) + ' · ' + total + ' words' + (m.check ? ' · ' + m.check : '') + '</div></div>';
+      });
+      h += '</div>';
+    }
+    return h + '</div>';
+  }
+  function mainWords(m) { return ['intro', 'methods', 'results', 'discussion', 'conclusion'].reduce(function (a, k) { return a + wc(m.s[k]); }, 0); }
+
+  function editor(m) {
+    var T = TYPES[m.type], lim = +m.limit || T[1], alim = +m.alimit || T[2];
+    var h = '<div class="crumb"><a onclick="MS.go(null)">All manuscripts</a> › ' + esc(m.s.title || 'Untitled') + '</div>';
+    h += '<div class="sec"><h3>Article type and limits</h3><div class="grid">' +
+      '<div><label>Type</label><select id="mType">' + Object.keys(TYPES).map(function (k) { return '<option value="' + k + '"' + (m.type === k ? ' selected' : '') + '>' + TYPES[k][0] + '</option>'; }).join('') + '</select></div>' +
+      '<div><label>Main text word limit</label><input id="mLim" type="number" value="' + lim + '"></div>' +
+      '<div><label>Abstract word limit</label><input id="mAlim" type="number" value="' + alim + '"></div></div>';
+    var mw = mainWords(m), p = Math.min(100, Math.round(mw / lim * 100));
+    h += '<div class="note"><b id="mwTxt">' + mw + ' of ' + lim + ' words</b> in the main text (introduction to conclusion).</div><div class="bar"><div id="mwBar" style="width:' + p + '%;' + (mw > lim ? 'background:#c0392b' : '') + '"></div></div></div>';
+    SECTIONS.forEach(function (sec) {
+      if (m.type === 'letter' && (sec[0] === 'abstract' || sec[0] === 'methods' || sec[0] === 'results')) return;
+      var w = wc(m.s[sec[0]]), over = sec[0] === 'abstract' && alim && w > alim;
+      h += '<div class="sec"><h3>' + sec[1] + '<span class="wc' + (over ? ' over' : '') + '" id="wc_' + sec[0] + '">' + w + (sec[0] === 'abstract' && alim ? ' / ' + alim : '') + ' words</span></h3>' +
+        '<div class="guide">' + esc(sec[2]) + '</div>' +
+        (sec[0] === 'title' ? '<input class="sx" data-k="title" value="' + esc(m.s.title || '') + '">' : '<textarea class="sx" data-k="' + sec[0] + '" style="min-height:' + (sec[0] === 'refs' ? 110 : 140) + 'px">' + esc(m.s[sec[0]] || '') + '</textarea>') + '</div>';
+    });
+    h += '<div class="sec"><h3>Reporting checklist</h3><label>Which checklist fits your study?</label><select id="mCk"><option value="">— Choose —</option>' +
+      Object.keys(CHECK).map(function (k) { return '<option value="' + k + '"' + (m.check === k ? ' selected' : '') + '>' + k + ' — ' + CHECK[k][0] + '</option>'; }).join('') + '</select>';
+    if (m.check && CHECK[m.check]) {
+      var items = CHECK[m.check][1], done = items.filter(function (_, i) { return (m.ticks || {})[m.check + i]; }).length;
+      h += '<div class="note"><b>' + done + ' of ' + items.length + '</b> ticked. These are short reminders of the main items; download the official checklist from the <a href="https://www.equator-network.org" style="color:#00695C">EQUATOR Network</a> to submit with your paper.</div>';
+      items.forEach(function (it, i) { h += '<label class="ck"><input type="checkbox" class="tk" data-i="' + i + '"' + ((m.ticks || {})[m.check + i] ? ' checked' : '') + '><span>' + esc(it) + '</span></label>'; });
+    }
+    h += '</div>';
+    h += '<div class="sec"><h3>Export</h3><div class="actions" style="margin-top:0"><button class="btn" id="mCopy">Copy all text</button><button class="btn ghost" id="mDl"><i class=ti-download aria-hidden=true></i> Download .txt</button><button class="btn dang" id="mDel">Delete</button></div></div>';
+    return h;
+  }
+  function asText(m) {
+    var out = [];
+    SECTIONS.forEach(function (s) { var t = (m.s[s[0]] || '').trim(); if (!t) return; out.push(s[0] === 'title' ? t.toUpperCase() : s[1].toUpperCase() + '\n' + t); });
+    return out.join('\n\n');
+  }
+  function bind(m) {
+    if (!m) {
+      $('newM').onclick = function () {
+        var n = { id: HSL.uid(), type: 'original', s: {}, ticks: {}, check: '', created: Date.now(), updated: Date.now() };
+        DB.items.push(n); save(); go(n.id);
+      };
+      return;
+    }
+    var T = function () { return TYPES[m.type]; };
+    Array.prototype.forEach.call(document.querySelectorAll('.sx'), function (el) {
+      el.addEventListener('input', function () {
+        var k = el.getAttribute('data-k'); m.s[k] = el.value; m.updated = Date.now();
+        var w = wc(el.value), alim = +m.alimit || T()[2], lim = +m.limit || T()[1], c = $('wc_' + k);
+        if (c) { c.textContent = w + (k === 'abstract' && alim ? ' / ' + alim : '') + ' words'; c.className = 'wc' + (k === 'abstract' && alim && w > alim ? ' over' : ''); }
+        var mw = mainWords(m); $('mwTxt').textContent = mw + ' of ' + lim + ' words';
+        $('mwBar').style.width = Math.min(100, Math.round(mw / lim * 100)) + '%'; $('mwBar').style.background = mw > lim ? '#c0392b' : '';
+        clearTimeout(m._t); m._t = setTimeout(save, 600);
+      });
+    });
+    $('mType').onchange = function () { m.type = this.value; m.limit = TYPES[m.type][1]; m.alimit = TYPES[m.type][2]; save(); render(); };
+    $('mLim').onchange = function () { m.limit = +this.value || ''; save(); render(); };
+    $('mAlim').onchange = function () { m.alimit = +this.value || ''; save(); render(); };
+    $('mCk').onchange = function () { m.check = this.value; save(); render(); };
+    Array.prototype.forEach.call(document.querySelectorAll('.tk'), function (b) {
+      b.onchange = function () { m.ticks = m.ticks || {}; m.ticks[m.check + b.getAttribute('data-i')] = b.checked; save(); render(); };
+    });
+    $('mCopy').onclick = function () { HSL.copyText(asText(m)); };
+    $('mDl').onclick = function () { HSL.download(((m.s.title || 'manuscript').slice(0, 40).replace(/[^\w\- ]+/g, '').trim() || 'manuscript') + '.txt', asText(m)); };
+    $('mDel').onclick = function () { var at = DB.items.indexOf(m); DB.items.splice(at, 1); save(); go(null); HSL.undo('Manuscript deleted', function () { DB.items.splice(at, 0, m); save(); go(m.id); }); };
+  }
+  window.addEventListener('pagehide', save);
+  render();
+})();
+</script>
+</body>
+</html>

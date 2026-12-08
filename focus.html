@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Health Sentinel">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="ios.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Focus Timer — Health Sentinel</title>
+<link rel="stylesheet" href="lite.css">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="auth.css">
+<style>
+  .modes{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:4px}
+  .ring{position:relative;width:240px;height:240px;margin:16px auto 6px}
+  .ring svg{transform:rotate(-90deg)}
+  .ring .time{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .ring .time b{font-size:50px;font-weight:800;color:var(--teal-d);font-variant-numeric:tabular-nums;letter-spacing:1px}
+  .ring .time span{font-size:13px;color:var(--mut);font-weight:700}
+  .ctrl{display:flex;gap:10px;justify-content:center;margin-top:8px}
+  .ctrl .btn{min-width:110px}
+</style>
+<script src="crypto-js.js"></script>
+<script src="auth.js"></script>
+<script src="lite.js"></script>
+<link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="lite-theme.css">
+<script src="lite-ui.js" defer></script>
+</head>
+<body>
+<div class="appbar"><a class="back" href="index.html">←</a><h1>Focus Timer</h1></div>
+<div class="wrap">
+  <div class="sec" style="text-align:center">
+    <div class="modes">
+      <button class="tab" data-m="focus">Focus</button>
+      <button class="tab" data-m="short">Short break</button>
+      <button class="tab" data-m="long">Long break</button>
+    </div>
+    <div class="ring">
+      <svg width="240" height="240" viewBox="0 0 240 240"><circle cx="120" cy="120" r="106" fill="none" stroke="#e0f2f1" stroke-width="14"/>
+        <circle id="arc" cx="120" cy="120" r="106" fill="none" stroke="#00695C" stroke-width="14" stroke-linecap="round" stroke-dasharray="666" stroke-dashoffset="0"/></svg>
+      <div class="time"><b id="clock">25:00</b><span id="modeLbl">Focus</span></div>
+    </div>
+    <div style="max-width:360px;margin:0 auto;text-align:left">
+      <label>Working on</label>
+      <input id="label" list="labels" placeholder="Thesis writing, data entry, reading…">
+      <datalist id="labels"><option>Thesis writing</option><option>Data entry</option><option>Data analysis</option><option>Literature reading</option><option>Manuscript revision</option></datalist>
+    </div>
+    <div class="ctrl"><button class="btn" id="startBtn">Start</button><button class="btn ghost" id="resetBtn">Reset</button></div>
+    <div class="note" id="cycleTxt"></div>
+  </div>
+
+  <div class="sec">
+    <h3>Progress</h3>
+    <div class="res" style="margin-top:0" id="stats"></div>
+    <div id="log"></div>
+  </div>
+
+  <div class="sec">
+    <h3>Settings</h3>
+    <div class="grid">
+      <div><label>Focus (minutes)</label><input id="sFocus" type="number" min="1" max="180"></div>
+      <div><label>Short break</label><input id="sShort" type="number" min="1" max="60"></div>
+      <div><label>Long break</label><input id="sLong" type="number" min="1" max="60"></div>
+      <div><label>Long break after</label><select id="sEvery"><option value="2">2 sessions</option><option value="3">3 sessions</option><option value="4">4 sessions</option><option value="5">5 sessions</option></select></div>
+    </div>
+    <label style="display:flex;align-items:center;gap:6px;margin-top:12px"><input type="checkbox" id="sSound"> Sound and vibration when time is up</label>
+    <div class="note">Keep the app open on this screen while the timer runs. If you leave and come back, the timer catches up.</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var $ = HSL.$, SKEY = 'hs_focus_v1', LKEY = 'hs_focus_log_v1';
+  var cfg = HSL.load(SKEY, null) || { focus: 25, short: 5, long: 15, every: 4, sound: true, mode: 'focus', endAt: 0, left: 0, running: false, done: 0, label: '' };
+  var log = HSL.load(LKEY, []);
+  var LBL = { focus: 'Focus', short: 'Short break', long: 'Long break' }, tick = null, C = 2 * Math.PI * 106;
+  $('arc').setAttribute('stroke-dasharray', C);
+
+  function total() { return (cfg[cfg.mode] || 1) * 60000; }
+  function remaining() { return cfg.running ? Math.max(0, cfg.endAt - Date.now()) : (cfg.left || total()); }
+  function persist() { HSL.save(SKEY, cfg); }
+  function pad(n) { return (n < 10 ? '0' : '') + n; }
+
+  function draw() {
+    var ms = remaining(), s = Math.ceil(ms / 1000);
+    $('clock').textContent = pad(Math.floor(s / 60)) + ':' + pad(s % 60);
+    $('modeLbl').textContent = LBL[cfg.mode];
+    $('arc').setAttribute('stroke-dashoffset', C * (1 - ms / total()));
+    $('arc').setAttribute('stroke', cfg.mode === 'focus' ? '#00695C' : '#b7791f');
+    $('startBtn').textContent = cfg.running ? 'Pause' : (cfg.left && cfg.left < total() ? 'Resume' : 'Start');
+    Array.prototype.forEach.call(document.querySelectorAll('.modes .tab'), function (b) { b.classList.toggle('on', b.getAttribute('data-m') === cfg.mode); });
+    $('cycleTxt').textContent = 'Session ' + ((cfg.done % cfg.every) + 1) + ' of ' + cfg.every + ' before a long break';
+    document.title = (cfg.running ? $('clock').textContent + ' · ' : '') + 'Focus Timer — Health Sentinel';
+  }
+  function setMode(m) { cfg.mode = m; cfg.running = false; cfg.left = 0; cfg.endAt = 0; stop(); persist(); draw(); }
+  function stop() { clearInterval(tick); tick = null; }
+  function loop() { stop(); tick = setInterval(function () { if (remaining() <= 0) finish(); else draw(); }, 250); }
+
+  function chime() {
+    if (!cfg.sound) return;
+    try { navigator.vibrate && navigator.vibrate([300, 150, 300, 150, 300]); } catch (e) {}
+    try {
+      var A = window.AudioContext || window.webkitAudioContext, ctx = new A();
+      [0, 0.35, 0.7].forEach(function (t) {
+        var o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 880; o.connect(g); g.connect(ctx.destination);
+        g.gain.setValueAtTime(0.0001, ctx.currentTime + t); g.gain.exponentialRampToValueAtTime(0.3, ctx.currentTime + t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + t + 0.3); o.start(ctx.currentTime + t); o.stop(ctx.currentTime + t + 0.32);
+      });
+    } catch (e) {}
+  }
+  function finish() {
+    stop(); chime();
+    var was = cfg.mode;
+    if (was === 'focus') {
+      log.unshift({ at: Date.now(), d: HSL.today(), mins: cfg.focus, label: ($('label').value || '').trim() });
+      if (log.length > 500) log.length = 500;
+      HSL.save(LKEY, log);
+      cfg.done++;
+      cfg.mode = cfg.done % cfg.every === 0 ? 'long' : 'short';
+      HSL.toast('Focus session done — time for a ' + (cfg.mode === 'long' ? 'long' : 'short') + ' break');
+    } else { cfg.mode = 'focus'; HSL.toast('Break over — ready to focus'); }
+    cfg.running = false; cfg.left = 0; cfg.endAt = 0; persist(); draw(); stats();
+  }
+
+  $('startBtn').onclick = function () {
+    if (cfg.running) { cfg.left = remaining(); cfg.running = false; stop(); }
+    else { cfg.endAt = Date.now() + remaining(); cfg.running = true; cfg.left = 0; loop(); }
+    cfg.label = $('label').value; persist(); draw();
+  };
+  $('resetBtn').onclick = function () { cfg.running = false; cfg.left = 0; cfg.endAt = 0; stop(); persist(); draw(); };
+  Array.prototype.forEach.call(document.querySelectorAll('.modes .tab'), function (b) {
+    b.onclick = function () { if (cfg.running && !confirm('Stop the running timer?')) return; HSL.haptic(); setMode(b.getAttribute('data-m')); };
+  });
+
+  function stats() {
+    var t = HSL.today(), wk = new Date(); wk.setDate(wk.getDate() - 6);
+    var wkIso = wk.getFullYear() + '-' + pad(wk.getMonth() + 1) + '-' + pad(wk.getDate());
+    var todayM = 0, weekM = 0, days = {};
+    log.forEach(function (x) { if (x.d === t) todayM += x.mins; if (x.d >= wkIso) weekM += x.mins; days[x.d] = 1; });
+    var streak = 0, d = new Date();
+    if (!days[HSL.today()]) d.setDate(d.getDate() - 1);
+    while (true) { var iso = d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); if (!days[iso]) break; streak++; d.setDate(d.getDate() - 1); }
+    function card(k, v, c) { return '<div class="card"><div class="k">' + k + '</div><div class="v">' + v + '</div><div class="c">' + c + '</div></div>'; }
+    function hm(m) { return m >= 60 ? Math.floor(m / 60) + 'h ' + (m % 60) + 'm' : m + 'm'; }
+    $('stats').innerHTML = card('Today', hm(todayM), log.filter(function (x) { return x.d === t; }).length + ' session(s)') +
+      card('Last 7 days', hm(weekM), 'Focused time') + card('Streak', streak + (streak === 1 ? ' day' : ' days'), 'Days in a row with a session');
+    var byLabel = {};
+    log.forEach(function (x) { if (x.d >= wkIso) { var k = x.label || 'Unlabelled'; byLabel[k] = (byLabel[k] || 0) + x.mins; } });
+    var keys = Object.keys(byLabel).sort(function (a, b) { return byLabel[b] - byLabel[a]; });
+    $('log').innerHTML = keys.length ? '<table class="t"><thead><tr><th>This week by task</th><th>Time</th></tr></thead><tbody>' +
+      keys.map(function (k) { return '<tr><td>' + HSL.esc(k) + '</td><td>' + hm(byLabel[k]) + '</td></tr>'; }).join('') + '</tbody></table>' :
+      '<div class="empty">Finish a focus session to see your progress here.</div>';
+  }
+
+  ['sFocus', 'sShort', 'sLong'].forEach(function (id, i) {
+    var k = ['focus', 'short', 'long'][i]; $(id).value = cfg[k];
+    $(id).onchange = function () { var v = Math.max(1, Math.min(180, parseInt(this.value, 10) || cfg[k])); cfg[k] = v; this.value = v; if (!cfg.running && cfg.mode === k) cfg.left = 0; persist(); draw(); };
+  });
+  $('sEvery').value = cfg.every; $('sEvery').onchange = function () { cfg.every = +this.value; persist(); draw(); };
+  $('sSound').checked = !!cfg.sound; $('sSound').onchange = function () { cfg.sound = this.checked; persist(); };
+  $('label').value = cfg.label || '';
+
+  if (cfg.running) { if (remaining() <= 0) finish(); else loop(); }
+  draw(); stats();
+})();
+</script>
+</body>
+</html>

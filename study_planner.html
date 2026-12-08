@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Health Sentinel">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="ios.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Research Study Planner — Health Sentinel</title>
+<style>
+  :root{--teal:#00695C;--teal-d:#004D40;--teal-l:#e0f2f1;--teal-l2:#f2faf8;--ink:#12312b;--mut:#5f7b74;--line:#d7e8e3;--bg:#f4f8f7;--gold:#b7791f;--green:#1b7a43;--red:#c0392b;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.5}
+  .wrap{max-width:760px;margin:0 auto;padding:0 14px 40px}
+  .appbar{position:sticky;top:0;z-index:30;background:linear-gradient(135deg,#5c0d18,#00695c 60%,#4e0a14);color:#fff;padding:13px 16px;display:flex;align-items:center;gap:10px}
+  .appbar a.back{color:#fff;text-decoration:none;font-size:20px;font-weight:800}.appbar h1{margin:0;font-size:18px;font-weight:700}
+  .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:18px;margin-top:14px}
+  .step{font-size:12px;font-weight:800;color:var(--gold);text-transform:uppercase;letter-spacing:.6px}
+  .card h2{margin:2px 0 8px;font-size:19px;color:var(--teal-d)}
+  .lead{background:var(--teal-l2);border-left:4px solid var(--teal);border-radius:8px;padding:11px 13px;font-size:14px;margin:8px 0}
+  .opt{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:13px 15px;margin-top:9px;font-size:14.5px;font-weight:600;color:var(--ink);cursor:pointer;transition:border-color .15s,background .15s}
+  .opt:hover{border-color:var(--teal);background:var(--teal-l2)}
+  .opt small{display:block;font-weight:500;color:var(--mut);margin-top:2px}
+  .btn{border:none;border-radius:12px;padding:12px 16px;font-size:14.5px;font-weight:800;cursor:pointer}
+  .btn.primary{background:linear-gradient(135deg,var(--teal),var(--teal-d));color:#fff}
+  .btn.ghost{background:var(--teal-l);color:var(--teal-d)}
+  .btn.gold{background:linear-gradient(135deg,#b7791f,#8a5a12);color:#fff}
+  .row-btn{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}.row-btn .btn{flex:1;min-width:130px}
+  .rec{border:2px solid var(--teal);border-radius:14px;padding:16px;margin-top:10px}
+  .rec .name{font-size:20px;font-weight:800;color:var(--teal-d)}
+  .rec h4{margin:12px 0 4px;font-size:12.5px;text-transform:uppercase;letter-spacing:.4px;color:var(--gold)}
+  .rec ul{margin:4px 0;padding-left:18px}.rec li{font-size:13.5px;margin:2px 0}
+  .rec .kv{font-size:13.5px;margin:3px 0}
+  label{display:block;font-size:12.5px;font-weight:700;color:var(--ink);margin:8px 0 3px}
+  input,select,textarea{width:100%;padding:9px;border:1.5px solid var(--line);border-radius:9px;font-size:14px;font-family:inherit;background:#fff}
+  textarea{min-height:52px;resize:vertical}
+  .note{font-size:12px;color:var(--mut);margin-top:12px}
+  #rx{display:none;background:#fff;color:#000;border:1px solid var(--line);border-radius:12px;padding:22px;margin-top:16px}
+  #rx.show{display:block}
+  #rx h2{font-size:16px;text-align:center;color:var(--teal-d);margin:0 0 2px}
+  #rx .divider{border:none;border-top:2px solid var(--teal);margin:8px 0}
+  #rx .h{font-size:12px;font-weight:800;color:var(--teal-d);text-transform:uppercase;margin:10px 0 2px}
+  #rx .kv{font-size:12.5px;margin:2px 0;white-space:pre-wrap}
+  #rx .legal{font-size:9px;color:#777;margin-top:14px}
+  @media print{@page{size:A4;margin:14mm}body{background:#fff}.appbar,.card,.note,form,#hs-nav{display:none!important}.wrap{max-width:none;padding:0}#rx{display:block;border:none;border-radius:0;padding:0;margin:0}}
+</style>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="auth.css">
+<script src="crypto-js.js"></script>
+<script src="auth.js"></script>
+<script src="rxrepo.js"></script>
+<script src="voice.js"></script>
+<link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="lite-theme.css">
+<script src="lite-ui.js" defer></script>
+</head>
+<body>
+<div class="appbar"><a class="back" href="outbreak_reslab.html#focus=reslab">←</a><h1><i class=ti-microscope aria-hidden=true></i> Research Study Planner</h1></div>
+<div class="wrap"><div id="stage"></div><div id="rx"></div></div>
+
+<script>
+function $(id){return document.getElementById(id)}
+function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+function el(h){var d=document.createElement('div');d.innerHTML=h;return d.firstElementChild;}
+function stage(h){$('stage').innerHTML='';$('stage').appendChild(el(h));window.scrollTo(0,0);}
+
+var DESIGNS={
+ cross_prev:{name:'Cross-sectional survey (descriptive)',fit:'Best to estimate how common a condition, exposure or behaviour is in a defined population at one point in time.',
+  strengths:['Quick and relatively inexpensive','Gives prevalence and can describe distribution','Good for planning services'],
+  limits:['Only a snapshot — no temporal sequence','Cannot establish causation','Prone to non-response and selection bias'],
+  measure:'Prevalence (%) with 95% CI; means/proportions',analysis:'Descriptive statistics; prevalence with confidence intervals; sub-group comparisons (chi-square).',
+  sample:'Sample size for a single proportion (expected prevalence, absolute precision, design effect).'},
+ cross_assoc:{name:'Cross-sectional (analytical)',fit:'Measures an exposure and an outcome at the same time to look for association when following people over time is not feasible.',
+  strengths:['Faster than cohort/case-control','Can study several exposures and outcomes at once'],
+  limits:['Cannot tell which came first (no temporality)','Susceptible to reverse causation','Not good for rare conditions'],
+  measure:'Prevalence ratio / prevalence odds ratio',analysis:'Prevalence ratios; chi-square; logistic/log-binomial regression for adjustment.',
+  sample:'Sample size for comparing two proportions or for a prevalence estimate.'},
+ cohort:{name:'Cohort study',fit:'Follows people grouped by exposure forward in time to see who develops the outcome — strong for temporality and for rare exposures.',
+  strengths:['Establishes temporal sequence','Can study multiple outcomes of one exposure','Gives incidence and relative risk'],
+  limits:['Time-consuming and costly (prospective)','Loss to follow-up','Inefficient for rare outcomes'],
+  measure:'Incidence; Relative Risk (RR); Hazard Ratio (HR)',analysis:'Incidence rates; RR/HR; survival (Kaplan–Meier, Cox regression).',
+  sample:'Sample size for comparing incidence between exposed and unexposed (two proportions / cohort formula).'},
+ casecontrol:{name:'Case-control study',fit:'Starts from people with the outcome (cases) and compares past exposures with controls — efficient for rare outcomes or long latency.',
+  strengths:['Efficient for rare outcomes','Quick, relatively cheap','Can examine many exposures'],
+  limits:['Recall and selection bias','Cannot measure incidence directly','Choosing appropriate controls is hard'],
+  measure:'Odds Ratio (OR)',analysis:'Odds ratios (crude & adjusted); conditional/unconditional logistic regression; matching where used.',
+  sample:'Sample size for a case-control study (exposure in controls, expected OR, ratio of controls to cases).'},
+ rct:{name:'Randomised controlled trial (individual)',fit:'Randomly allocates individuals to intervention or control to test whether the intervention causes a difference — the strongest design for effect.',
+  strengths:['Randomisation balances confounders','Strongest evidence for causation','Allows blinding'],
+  limits:['Costly and time-consuming','Ethical/consent constraints','May have limited external validity'],
+  measure:'Risk difference, RR, NNT; mean difference',analysis:'Intention-to-treat; RR/risk difference/NNT; t-test/ANOVA or regression; CI and p-values.',
+  sample:'Sample size for two proportions (or two means) with power (usually 80–90%) and alpha 0.05.'},
+ crct:{name:'Cluster-randomised trial',fit:'Randomises whole groups (villages, schools, clinics) rather than individuals — used when the intervention acts at group level or individual randomisation is impractical.',
+  strengths:['Avoids contamination between arms','Suits community-level interventions'],
+  limits:['Needs more participants (design effect)','Analysis must account for clustering','Fewer units to randomise'],
+  measure:'RR / risk difference at cluster and individual level',analysis:'Account for clustering (mixed models / GEE); adjust for the design effect (ICC).',
+  sample:'Sample size inflated by the design effect (1 + (m−1)·ICC).'},
+ quasi:{name:'Quasi-experimental / before–after',fit:'Evaluates an intervention when randomisation is not possible — e.g., before–after, non-randomised control group, or interrupted time series.',
+  strengths:['Feasible where randomisation is unethical/impractical','Uses real-world programme roll-outs'],
+  limits:['Confounding and secular trends','Weaker causal inference than an RCT','Regression to the mean'],
+  measure:'Change in outcome; difference-in-differences',analysis:'Before–after comparison; interrupted time-series; difference-in-differences; adjust for confounders.',
+  sample:'Sample size as for comparing two proportions/means, allowing for baseline differences.'},
+ diag:{name:'Test accuracy study',fit:'Compares a new/index test against a reference (gold) standard in the relevant people to measure how well it identifies the condition.',
+  strengths:['Directly informs practical use','Gives sensitivity, specificity, predictive values'],
+  limits:['Spectrum & verification bias','Needs a good reference standard','Blinding of test readers required'],
+  measure:'Sensitivity, specificity, PPV, NPV, likelihood ratios',analysis:'2×2 table; sensitivity/specificity with CIs; ROC/AUC; predictive values at relevant prevalence.',
+  sample:'Sample size based on expected sensitivity/specificity and precision (and prevalence).'},
+ eco:{name:'Ecological / secondary-data study',fit:'Uses population-level (aggregate) or routine data to compare groups or describe trends — good for hypothesis generation.',
+  strengths:['Uses existing data — fast and cheap','Good for trends and geographic comparison'],
+  limits:['Ecological fallacy (group ≠ individual)','Data quality varies','Confounding hard to control'],
+  measure:'Correlation; rates by group/time',analysis:'Correlation/regression on aggregate data; trend analysis; caution on inference to individuals.',
+  sample:'Depends on number of units (areas/time points) available.'},
+ qual:{name:'Qualitative study',fit:'Explores experiences, perceptions, beliefs and the “why” behind behaviour using in-depth interviews or focus groups.',
+  strengths:['Rich, in-depth understanding','Good for sensitive or poorly understood topics','Generates hypotheses & context'],
+  limits:['Not generalisable statistically','Analyst subjectivity','Time-intensive analysis'],
+  measure:'Themes and categories (not numbers)',analysis:'Thematic / framework analysis; grounded theory; coding to saturation; trustworthiness checks.',
+  sample:'Purposive sampling to data saturation (not a statistical sample size).'}
+};
+
+// map each design to the Research Lab sample-size calculator mode
+var SSMAP={cross_prev:'prop',cross_assoc:'cohort',cohort:'cohort',casecontrol:'cc',rct:'cohort',crct:'cohort',quasi:'cohort',diag:'diag',eco:'',qual:''};
+function goSampleSize(){
+  var ss=SSMAP[chosen]||'';var d=DESIGNS[chosen]||{};
+  try{localStorage.setItem('hs_ss_prefill',JSON.stringify({ss:ss,name:d.name||'',measure:d.measure||'',sample:d.sample||''}));}catch(e){}
+  location.href='outbreak_reslab.html#focus=reslab&ssfill=1';
+}
+var chosen=null;
+function aim(){
+  stage('<div class="card"><div class="step">Study-design decider · Step 1</div><h2>What is the main aim of your study?</h2>'
+   +'<div class="lead">Answer a few questions and I’ll suggest a suitable study design, then help you draft the plan. There’s no single right answer — feasibility and ethics matter too.</div>'
+   +'<button class="opt" onclick="go(\'A\')">Estimate how common something is<small>Burden / prevalence of a condition, exposure or behaviour</small></button>'
+   +'<button class="opt" onclick="go(\'B\')">Look at the link between an exposure and an outcome<small>Is a factor associated with an outcome?</small></button>'
+   +'<button class="opt" onclick="go(\'C\')">Test whether an intervention / treatment works<small>Programme, teaching method, app, device…</small></button>'
+   +'<button class="opt" onclick="go(\'D\')">Evaluate a test or screening question<small>How well does a test or question pick up the right answer?</small></button>'
+   +'<button class="opt" onclick="go(\'E\')">Describe trends or compare populations<small>Using routine / secondary / aggregate data</small></button>'
+   +'<button class="opt" onclick="go(\'F\')">Explore experiences, perceptions or the “why”<small>Understand behaviour, beliefs, barriers</small></button>'
+   +'</div>');
+}
+window.go=function(a){
+  if(a==='A')return recommend('cross_prev');
+  if(a==='D')return recommend('diag');
+  if(a==='E')return recommend('eco');
+  if(a==='F')return recommend('qual');
+  if(a==='B')return assoc();
+  if(a==='C')return interv();
+};
+function assoc(){
+  stage('<div class="card"><div class="step">Step 2 · Association</div><h2>How will you look at exposure and outcome in time?</h2>'
+   +'<div class="lead">This decides between cohort, case-control and cross-sectional.</div>'
+   +'<button class="opt" onclick="recommend(\'cohort\')">Follow a group forward, from exposure to outcome<small>You can wait / use records over time · outcome not too rare</small></button>'
+   +'<button class="opt" onclick="askRare()">Start from people who already have the outcome, look back<small>Outcome is rare or takes a long time to develop</small></button>'
+   +'<button class="opt" onclick="recommend(\'cross_assoc\')">Measure exposure and outcome at the same time<small>One-time survey; following people is not feasible</small></button>'
+   +'<button class="opt ghost" onclick="aim()" style="background:var(--teal-l);border-color:var(--teal-l)">← Back</button></div>');
+}
+function askRare(){recommend('casecontrol');}
+function interv(){
+  stage('<div class="card"><div class="step">Step 2 · Intervention</div><h2>Can participants be randomly allocated?</h2>'
+   +'<div class="lead">Randomisation is what makes a trial strong — but it must be ethical and practical.</div>'
+   +'<button class="opt" onclick="recommend(\'rct\')">Yes — individuals can be randomised<small>Ethical, feasible, enough participants</small></button>'
+   +'<button class="opt" onclick="recommend(\'crct\')">Yes — but only whole groups / clusters<small>Villages, schools, clinics; intervention acts at group level</small></button>'
+   +'<button class="opt" onclick="recommend(\'quasi\')">No — randomisation isn’t possible<small>Use before–after / non-randomised control / time-series</small></button>'
+   +'<button class="opt" onclick="aim()" style="background:var(--teal-l);border-color:var(--teal-l)">← Back</button></div>');
+}
+function recommend(key){
+  chosen=key;var d=DESIGNS[key];
+  stage('<div class="card"><div class="step">Suggested design</div><div class="rec"><div class="name">'+esc(d.name)+'</div>'
+   +'<div class="kv" style="margin-top:6px">'+esc(d.fit)+'</div>'
+   +'<h4>Strengths</h4><ul>'+d.strengths.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>'
+   +'<h4>Watch out for</h4><ul>'+d.limits.map(function(x){return '<li>'+esc(x)+'</li>';}).join('')+'</ul>'
+   +'<h4>Main measure</h4><div class="kv">'+esc(d.measure)+'</div>'
+   +'<h4>Analysis</h4><div class="kv">'+esc(d.analysis)+'</div>'
+   +'<h4>Sample size</h4><div class="kv">'+esc(d.sample)+' — use the <b>Research Lab</b> sample-size calculator.</div>'
+   +'</div>'
+   +'<div class="row-btn"><button class="btn ghost" onclick="aim()">↻ Start over</button>'
+   +'<button class="btn ghost" onclick="goSampleSize()"><i class=ti-calculator aria-hidden=true></i> Calculate sample size</button>'
+   +'<button class="btn gold" onclick="planner()"><i class=ti-pencil aria-hidden=true></i> Build my study plan →</button></div>'
+   +'<div class="note">A decision aid — the final design depends on your question, feasibility, ethics and resources.</div></div>');
+}
+
+function planner(){
+  var d=DESIGNS[chosen];
+  stage('<div class="card"><div class="step">Study plan</div><h2>Draft your protocol</h2>'
+   +'<form id="f" onsubmit="return false">'
+   +'<label>Study title</label><input id="s-title">'
+   +'<label>Investigator(s) &amp; institution</label><input id="s-inv">'
+   +'<label>Background &amp; justification</label><textarea id="s-bg" data-voice></textarea>'
+   +'<label>Objectives</label><textarea id="s-obj" data-voice></textarea>'
+   +'<label>Study design</label><input id="s-design" value="'+esc(d.name)+'">'
+   +'<label>Study population &amp; setting</label><textarea id="s-pop" data-voice></textarea>'
+   +'<label>Inclusion / exclusion criteria</label><textarea id="s-crit" data-voice></textarea>'
+   +'<label>Sampling method</label><input id="s-samp" placeholder="e.g. simple random / systematic / purposive">'
+   +'<label>Sample size (with assumptions)</label><input id="s-n" placeholder="'+esc(d.sample)+'">'
+   +'<label>Variables / measurements</label><textarea id="s-var" data-voice></textarea>'
+   +'<label>Data-collection tools</label><textarea id="s-tools" data-voice placeholder="questionnaire, proforma, records…"></textarea>'
+   +'<label>Analysis plan</label><textarea id="s-anal" data-voice>'+esc(d.analysis)+'</textarea>'
+   +'<label>Bias &amp; limitations to address</label><textarea id="s-bias" data-voice>'+esc(d.limits.join('; '))+'</textarea>'
+   +'<label>Ethics (consent, IEC, confidentiality)</label><textarea id="s-eth" data-voice>Approval from the Institutional Ethics Committee will be obtained before starting. Written informed consent; participation voluntary and confidential.</textarea>'
+   +'<label>Timeline</label><input id="s-time" placeholder="e.g. 12 months">'
+   +'</form>'
+   +'<div class="row-btn"><button class="btn ghost" onclick="recommend(chosen)">← Back</button>'
+   +'<button class="btn primary" onclick="buildPlan(true)"><i class=ti-printer aria-hidden=true></i> Generate &amp; Print / Save PDF</button></div>'
+   +'<div class="note">This produces a one-page study-plan outline you can refine with your guide and submit to the ethics committee. It complements the Research Lab protocol builder.</div></div>');
+  if(typeof HSRepo!=='undefined')HSRepo.attachSaveButton(function(){ if(!buildPlan(false))return null; return {type:'Study Plan',name:($('s-title')&&$('s-title').value)||'Study plan',pid:'',date:today(),html:$('rx').innerHTML}; });
+}
+function today(){var d=new Date();var M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];return d.getDate()+' '+M[d.getMonth()]+' '+d.getFullYear();}
+function buildPlan(doPrint){
+  if(!$('s-title')||!$('s-title').value.trim()){alert('Enter a study title.');return false;}
+  var d=DESIGNS[chosen];
+  function kv(l,id){var v=$(id)?$(id).value:'';return v?'<div class="h">'+esc(l)+'</div><div class="kv">'+esc(v)+'</div>':'';}
+  var h='<h2>Study Plan</h2><div style="text-align:center;font-size:12px;color:#555">'+esc($('s-title').value)+'</div><hr class="divider">';
+  h+=kv('Investigator(s) & institution','s-inv')+kv('Background & justification','s-bg')+kv('Objectives','s-obj');
+  h+='<div class="h">Study design</div><div class="kv">'+esc($('s-design').value||d.name)+'</div>';
+  h+=kv('Population & setting','s-pop')+kv('Inclusion / exclusion','s-crit')+kv('Sampling method','s-samp')+kv('Sample size','s-n')+kv('Variables / measurements','s-var')+kv('Data-collection tools','s-tools')+kv('Analysis plan','s-anal')+kv('Bias & limitations','s-bias')+kv('Ethics','s-eth')+kv('Timeline','s-time');
+  h+='<div class="h">Main measure of interest</div><div class="kv">'+esc(d.measure)+'</div>';
+  h+='<div class="legal">Drafted with Health Sentinel — Research Study Planner. Review with your guide/IEC before use.</div>';
+  $('rx').innerHTML=h;$('rx').classList.add('show');
+  if(doPrint){$('rx').scrollIntoView({behavior:'smooth'});setTimeout(function(){window.print();},400);}
+  return true;
+}
+aim();
+</script>
+
+<div id="hs-nav">
+<a id="hs-back" href="#" title="Go back" onclick="if(history.length>1){history.back();}else{location.href='index.html';}return false;">‹ Back</a>
+<a id="hs-home" href="index.html" title="Main menu">⌂ Menu</a>
+</div>
+<style id="hs-nav-css">#hs-nav{position:fixed;top:10px;right:14px;z-index:99999;display:flex;gap:8px}
+#hs-nav a{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.95);color:#16324a;font-family:'DM Sans',-apple-system,'Segoe UI',Roboto,system-ui,Arial,sans-serif;font-weight:700;font-size:13px;line-height:1;padding:9px 14px;border-radius:22px;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.22);border:1px solid rgba(0,0,0,.06)}
+#hs-nav a:hover{background:#fff}#hs-home{background:#16324a;color:#fff;border-color:#16324a}
+@media print{#hs-nav{display:none!important}}</style>
+</body>
+</html>

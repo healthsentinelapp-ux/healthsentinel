@@ -1,0 +1,270 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Health Sentinel">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="ios.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Question Paper Blueprint — Health Sentinel</title>
+<link rel="stylesheet" href="lite.css">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="auth.css">
+<style>
+  label{display:block;font-size:12.5px;font-weight:700;color:var(--mut);margin:10px 0 4px}
+  input[type=text],input[type=number],select,textarea{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font-size:15px;font-family:inherit;background:var(--field);color:var(--ink);min-height:44px}
+  textarea{min-height:64px}
+  .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.g2>*{min-width:0}
+  .crumb{font-size:12.5px;color:var(--mut);margin-top:12px}.crumb a{color:var(--teal);font-weight:700;cursor:pointer}
+  .rowc{display:grid;gap:8px;align-items:center;margin-top:8px}
+  .rowc.tp{grid-template-columns:minmax(0,1fr) 84px 40px}
+  .rowc.qt{grid-template-columns:minmax(0,1fr) 64px 64px 40px}
+  .rowc.lv{grid-template-columns:minmax(0,1fr) 84px 40px}
+  .hdr{font-size:11.5px;font-weight:800;color:var(--mut);text-transform:uppercase;letter-spacing:.4px}
+  .xbtn{border:none;background:#fdecec;color:var(--red);border-radius:9px;height:40px;width:40px;font-weight:800;cursor:pointer}
+  .sum{font-size:13px;margin-top:8px;color:var(--mut)}.sum b{color:var(--ink)}.sum .bad{color:var(--red);font-weight:800}
+  .tblwrap{overflow-x:auto;margin-top:8px;border:1px solid var(--line);border-radius:12px}
+  table.bt{width:100%;border-collapse:collapse;font-size:13px}
+  table.bt th{background:var(--teal);color:#fff;text-align:center;padding:7px 8px;font-size:11.5px}
+  table.bt th:first-child,table.bt td:first-child{text-align:left}
+  table.bt td{border-top:1px solid var(--line);padding:7px 8px;text-align:center;font-variant-numeric:tabular-nums}
+  table.bt tr.tot td{font-weight:800;background:var(--teal-l2)}
+  table.bt .off{color:var(--red);font-weight:800}
+  .slot{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px;background:var(--surface)}
+  .slot .h{display:flex;justify-content:space-between;gap:8px;font-weight:800;color:var(--teal-d)}
+  .slot .g3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:6px}
+  .slot select{min-height:40px;padding:8px 10px;font-size:14px}
+  #printArea{display:none}
+  @media print{.wrap,.appbar{display:none!important}#printArea{display:block;font-size:12.5px;color:#000}
+    #printArea table{border-collapse:collapse;width:100%;margin-top:6px}#printArea th,#printArea td{border:1px solid #999;padding:4px 6px;text-align:center}
+    #printArea td:first-child,#printArea th:first-child{text-align:left}#printArea h2{margin:0 0 2px}#printArea h4{margin:14px 0 4px}
+    #printArea .q{margin:8px 0;text-align:left}.pb{page-break-before:always}}
+</style>
+<script src="crypto-js.js"></script>
+<script src="auth.js"></script>
+<script src="lite.js"></script>
+<script src="hsui.js"></script>
+<link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="lite-theme.css">
+<script src="lite-ui.js" defer></script>
+</head>
+<body>
+<div class="appbar"><a class="back" href="index.html">←</a><h1>Question Paper Blueprint</h1></div>
+<div class="wrap" id="app"></div>
+<div id="printArea"></div>
+<script>
+(function () {
+  'use strict';
+  var $ = HSL.$, esc = HSL.esc, KEY = 'hs_blueprint_v1';
+  var DB = HSL.load(KEY, { items: [] }), cur = null;
+  function save() { HSL.save(KEY, DB); }
+  function get(id) { return DB.items.filter(function (x) { return x.id === id; })[0]; }
+  function go(id) { cur = id; render(); window.scrollTo(0, 0); }
+  function fresh() {
+    return { id: HSL.uid(), title: '', course: '', duration: 120, created: Date.now(), updated: Date.now(),
+      topics: [{ name: '', w: 1 }, { name: '', w: 1 }, { name: '', w: 1 }],
+      types: [{ name: 'Multiple choice', marks: 1, n: 20 }, { name: 'Short answer', marks: 5, n: 6 }, { name: 'Long answer', marks: 10, n: 3 }],
+      levels: [{ name: 'Recall', p: 30 }, { name: 'Understanding', p: 40 }, { name: 'Application', p: 30 }],
+      slots: [] };
+  }
+  function totalMarks(m) { return m.types.reduce(function (a, t) { return a + (+t.marks || 0) * (+t.n || 0); }, 0); }
+  function totalW(m) { return m.topics.reduce(function (a, t) { return a + Math.max(0, +t.w || 0); }, 0); }
+  function totalP(m) { return m.levels.reduce(function (a, l) { return a + Math.max(0, +l.p || 0); }, 0); }
+  /* Share n items between groups in proportion to weights; whole numbers, sum exact. */
+  function share(n, weights) {
+    var W = weights.reduce(function (a, b) { return a + b; }, 0); if (!W) return weights.map(function () { return 0; });
+    var raw = weights.map(function (w) { return n * w / W; }), out = raw.map(Math.floor), left = n - out.reduce(function (a, b) { return a + b; }, 0);
+    raw.map(function (r, i) { return [r - out[i], i]; }).sort(function (a, b) { return b[0] - a[0]; }).slice(0, left).forEach(function (x) { out[x[1]]++; });
+    return out;
+  }
+  /* Build the question slots: each question type is spread across topics by weight,
+     and across cognitive levels by the chosen percentages, so both tables balance. */
+  function generate(m) {
+    var topics = m.topics.filter(function (t) { return t.name.trim() && +t.w > 0; });
+    var levels = m.levels.filter(function (l) { return l.name.trim() && +l.p > 0; });
+    if (!topics.length) return 'Add at least one topic with a weightage.';
+    if (!levels.length) return 'Add at least one cognitive level with a percentage.';
+    var old = {}; (m.slots || []).forEach(function (s) { if (s.text) old[s.type + '|' + s.topic + '|' + s.level] = (old[s.type + '|' + s.topic + '|' + s.level] || []).concat([s.text]); });
+    /* Big questions are placed first; each question goes to the topic (and then the
+       level) furthest below its fair share of marks, so totals land close to target. */
+    var T = totalMarks(m), W = totalW(m), P = totalP(m) || 1;
+    var tTarget = topics.map(function (t) { return T * (+t.w) / W; }), tGot = topics.map(function () { return 0; });
+    var lTarget = levels.map(function (l) { return T * (+l.p) / P; }), lGot = levels.map(function () { return 0; });
+    function pick(target, got) { var best = 0, bv = -1e9; for (var i = 0; i < target.length; i++) { var d = (target[i] - got[i]) / (target[i] || 1e-9) * 0.001 + (target[i] - got[i]); if (d > bv) { bv = d; best = i; } } return best; }
+    var queue = [];
+    m.types.forEach(function (t, ti) { for (var k = 0; k < (+t.n || 0); k++) queue.push({ t: t, ti: ti }); });
+    queue.sort(function (x, y) { return (+y.t.marks) - (+x.t.marks) || x.ti - y.ti; });
+    var placed = queue.map(function (q) {
+      var mk = +q.t.marks || 0, ti = pick(tTarget, tGot), li = pick(lTarget, lGot);
+      tGot[ti] += mk; lGot[li] += mk;
+      return { ti: q.ti, type: q.t.name, marks: mk, topic: topics[ti].name, level: levels[li].name };
+    });
+    /* number the paper in the order the question types were listed */
+    placed.sort(function (x, y) { return x.ti - y.ti; });
+    var slots = [], qn = 0;
+    placed.forEach(function (q) {
+      var key = q.type + '|' + q.topic + '|' + q.level, txt = old[key] && old[key].length ? old[key].shift() : '';
+      slots.push({ no: ++qn, type: q.type, marks: q.marks, topic: q.topic, level: q.level, text: txt });
+    });
+    m.slots = slots; m.genAt = Date.now(); return '';
+  }
+  function matrix(m) {
+    var topics = m.topics.filter(function (t) { return t.name.trim() && +t.w > 0; }), T = totalMarks(m), W = totalW(m);
+    var types = m.types.filter(function (t) { return +t.n > 0; });
+    var h = '<div class="tblwrap"><table class="bt"><thead><tr><th>Topic</th>' + types.map(function (t) { return '<th>' + esc(t.name) + '<br>(' + t.marks + ' m)</th>'; }).join('') + '<th>Marks</th><th>Target</th></tr></thead><tbody>';
+    var colN = types.map(function () { return 0; }), sumM = 0;
+    topics.forEach(function (tp) {
+      var marks = 0;
+      h += '<tr><td>' + esc(tp.name) + '</td>' + types.map(function (t, j) {
+        var c = m.slots.filter(function (s) { return s.topic === tp.name && s.type === t.name; }).length; colN[j] += c; marks += c * t.marks; return '<td>' + (c || '·') + '</td>'; }).join('');
+      var target = T * (+tp.w) / (W || 1); sumM += marks;
+      h += '<td><b>' + marks + '</b></td><td class="' + (Math.abs(marks - target) > Math.max(2, T * 0.05) ? 'off' : '') + '">' + Math.round(target) + '</td></tr>';
+    });
+    h += '<tr class="tot"><td>Total</td>' + colN.map(function (c) { return '<td>' + c + '</td>'; }).join('') + '<td>' + sumM + '</td><td>' + T + '</td></tr></tbody></table></div>';
+    var levels = m.levels.filter(function (l) { return l.name.trim() && +l.p > 0; });
+    h += '<label style="margin-top:14px">Marks by cognitive level</label><div class="tblwrap"><table class="bt"><thead><tr><th>Topic</th>' + levels.map(function (l) { return '<th>' + esc(l.name) + '</th>'; }).join('') + '<th>Total</th></tr></thead><tbody>';
+    var lt = levels.map(function () { return 0; });
+    topics.forEach(function (tp) {
+      var row = 0;
+      h += '<tr><td>' + esc(tp.name) + '</td>' + levels.map(function (l, j) {
+        var mk = m.slots.filter(function (s) { return s.topic === tp.name && s.level === l.name; }).reduce(function (a, s) { return a + s.marks; }, 0); lt[j] += mk; row += mk; return '<td>' + (mk || '·') + '</td>'; }).join('') + '<td><b>' + row + '</b></td></tr>';
+    });
+    h += '<tr class="tot"><td>Total (% of paper)</td>' + lt.map(function (x) { return '<td>' + x + ' (' + (T ? Math.round(x * 100 / T) : 0) + '%)</td>'; }).join('') + '<td>' + T + '</td></tr></tbody></table></div>';
+    return h;
+  }
+
+  function render() { var m = cur ? get(cur) : null; $('app').innerHTML = m ? editor(m) : list(); bind(m); }
+  function list() {
+    var h = '<div class="sec"><h3>Blueprints<button class="btn sm" id="newB">+ New</button></h3>';
+    if (!DB.items.length) return h + '<div class="empty">A blueprint makes sure a question paper covers each topic in proportion to how much it was taught, and tests more than recall. Set the topics, question types and levels; the app spreads the questions and checks the balance.</div></div>';
+    return h + '<div class="list">' + DB.items.slice().sort(function (a, b) { return b.updated - a.updated; }).map(function (m) {
+      return '<div class="item" onclick="BP.go(\'' + m.id + '\')"><div class="t">' + esc(m.title || 'Untitled paper') + '</div><div class="s">' +
+        esc([m.course, totalMarks(m) + ' marks', m.duration ? m.duration + ' min' : '', (m.slots || []).length + ' questions'].filter(Boolean).join(' · ')) + '</div></div>';
+    }).join('') + '</div></div>';
+  }
+  function editor(m) {
+    var T = totalMarks(m), P = totalP(m);
+    var h = '<div class="crumb"><a onclick="BP.go(null)">All blueprints</a> › ' + esc(m.title || 'Untitled') + '</div>';
+    h += '<div class="sec"><h3>Paper</h3><label>Title</label><input type="text" class="fx" data-k="title" value="' + esc(m.title || '') + '" placeholder="e.g. End-term examination, Paper I">' +
+      '<div class="g2"><div><label>Course / subject</label><input type="text" data-novoice class="fx" data-k="course" value="' + esc(m.course || '') + '"></div>' +
+      '<div><label>Time (minutes)</label><input type="number" min="10" class="fx" data-k="duration" value="' + esc(m.duration || '') + '"></div></div></div>';
+
+    h += '<div class="sec"><h3>Topics and weightage<button class="btn sm ghost" id="addT">+ Topic</button></h3>' +
+      '<div class="note" style="margin-top:0">Weightage can be teaching hours or a percentage — only the proportions matter.</div>' +
+      '<div class="rowc tp"><span class="hdr">Topic / unit</span><span class="hdr">Weight</span><span></span></div>' +
+      m.topics.map(function (t, i) {
+        return '<div class="rowc tp"><input type="text" data-novoice class="tx" data-i="' + i + '" data-k="name" value="' + esc(t.name) + '" placeholder="Topic ' + (i + 1) + '">' +
+          '<input type="number" min="0" step="any" class="tx" data-i="' + i + '" data-k="w" value="' + esc(t.w) + '"><button class="xbtn" data-dt="' + i + '">✕</button></div>';
+      }).join('') + '</div>';
+
+    h += '<div class="sec"><h3>Question types<button class="btn sm ghost" id="addQ">+ Type</button></h3>' +
+      '<div class="rowc qt"><span class="hdr">Type</span><span class="hdr">Marks each</span><span class="hdr">How many</span><span></span></div>' +
+      m.types.map(function (t, i) {
+        return '<div class="rowc qt"><input type="text" data-novoice class="qx" data-i="' + i + '" data-k="name" value="' + esc(t.name) + '">' +
+          '<input type="number" min="0" step="any" class="qx" data-i="' + i + '" data-k="marks" value="' + esc(t.marks) + '">' +
+          '<input type="number" min="0" class="qx" data-i="' + i + '" data-k="n" value="' + esc(t.n) + '"><button class="xbtn" data-dq="' + i + '">✕</button></div>';
+      }).join('') + '<div class="sum" id="tSum">Total: <b>' + T + ' marks</b> in ' + m.types.reduce(function (a, t) { return a + (+t.n || 0); }, 0) + ' questions</div></div>';
+
+    h += '<div class="sec"><h3>Cognitive levels<button class="btn sm ghost" id="addL">+ Level</button></h3>' +
+      '<div class="note" style="margin-top:0">How the questions should be shared between recall, understanding and application. Should add up to 100%.</div>' +
+      m.levels.map(function (l, i) {
+        return '<div class="rowc lv"><input type="text" data-novoice class="lx" data-i="' + i + '" data-k="name" value="' + esc(l.name) + '">' +
+          '<input type="number" min="0" max="100" class="lx" data-i="' + i + '" data-k="p" value="' + esc(l.p) + '"><button class="xbtn" data-dl="' + i + '">✕</button></div>';
+      }).join('') + '<div class="sum" id="pSum">Total: <b class="' + (P === 100 ? '' : 'bad') + '">' + P + '%</b>' + (P === 100 ? '' : ' — percentages are scaled to fit') + '</div></div>';
+
+    h += '<div class="sec"><h3>Blueprint</h3><div class="actions" style="margin-top:0"><button class="btn" id="gen"><i class=ti-refresh aria-hidden=true></i> ' + ((m.slots || []).length ? 'Rebalance' : 'Make blueprint') + '</button></div>';
+    if ((m.slots || []).length) {
+      h += '<div class="note">Question numbers by topic and type. <b>Target</b> is the share of marks the topic\'s weight deserves — red means it is more than 5% off; adjust the counts or weights and rebalance.</div>' + matrix(m);
+      h += '<div class="actions"><button class="btn" id="pr"><i class=ti-printer aria-hidden=true></i> Print / PDF</button>' +
+        '<button class="btn ghost" id="csv"><i class=ti-table aria-hidden=true></i> Excel (CSV)</button><button class="btn ghost" id="cp"><i class=ti-copy aria-hidden=true></i> Copy</button></div></div>';
+      h += '<div class="sec"><h3>Question slots</h3><div class="note" style="margin-top:0">Each slot says which topic and level the question should test. Write the question here (optional) and the printout becomes a draft paper. You can also move a slot to another topic or level.</div>';
+      var topics = m.topics.filter(function (t) { return t.name.trim(); }).map(function (t) { return t.name; }),
+          levels = m.levels.filter(function (l) { return l.name.trim(); }).map(function (l) { return l.name; });
+      m.slots.forEach(function (s, i) {
+        h += '<div class="slot" data-i="' + i + '"><div class="h"><span>Q' + s.no + ' · ' + esc(s.type) + '</span><span>' + s.marks + ' mark' + (s.marks === 1 ? '' : 's') + '</span></div>' +
+          '<div class="g3"><select class="sx" data-k="topic">' + topics.map(function (t) { return '<option' + (t === s.topic ? ' selected' : '') + '>' + esc(t) + '</option>'; }).join('') + '</select>' +
+          '<select class="sx" data-k="level">' + levels.map(function (l) { return '<option' + (l === s.level ? ' selected' : '') + '>' + esc(l) + '</option>'; }).join('') + '</select></div>' +
+          '<textarea class="sx" data-k="text" style="margin-top:6px" placeholder="Question (optional)">' + esc(s.text || '') + '</textarea></div>';
+      });
+      h += '</div>';
+    } else h += '<div class="note">Fill in the topics, question types and levels above, then tap <b>Make blueprint</b>.</div></div>';
+    h += '<div class="sec"><div class="actions" style="margin-top:0"><button class="btn ghost" id="dup"><i class=ti-files aria-hidden=true></i> Duplicate</button><button class="btn dang" id="del"><i class=ti-trash aria-hidden=true></i> Delete</button></div></div>';
+    return h;
+  }
+  function asText(m) {
+    var o = [(m.title || 'Question paper blueprint').toUpperCase(), [m.course, totalMarks(m) + ' marks', m.duration ? m.duration + ' min' : ''].filter(Boolean).join(' · '), ''];
+    m.topics.filter(function (t) { return t.name.trim(); }).forEach(function (tp) {
+      var qs = m.slots.filter(function (s) { return s.topic === tp.name; });
+      o.push(tp.name + ': ' + qs.reduce(function (a, s) { return a + s.marks; }, 0) + ' marks — ' + qs.map(function (s) { return 'Q' + s.no + ' (' + s.type + ', ' + s.level + ')'; }).join(', '));
+    });
+    return o.join('\n');
+  }
+  function bind(m) {
+    if (!m) { $('newB').onclick = function () { var n = fresh(); DB.items.push(n); save(); go(n.id); }; return; }
+    function touch() { m.updated = Date.now(); clearTimeout(window.__bt); window.__bt = setTimeout(save, 400); }
+    Array.prototype.forEach.call(document.querySelectorAll('.fx'), function (el) { el.addEventListener('input', function () { m[el.getAttribute('data-k')] = el.value; touch(); }); });
+    function rowInputs(cls, arr, after) {
+      Array.prototype.forEach.call(document.querySelectorAll('.' + cls), function (el) {
+        el.addEventListener('input', function () {
+          var o = m[arr][+el.getAttribute('data-i')], k = el.getAttribute('data-k');
+          o[k] = el.type === 'number' ? (el.value === '' ? '' : +el.value) : el.value; touch(); if (after) after();
+        });
+      });
+    }
+    rowInputs('tx', 'topics');
+    rowInputs('qx', 'types', function () {
+      $('tSum').innerHTML = 'Total: <b>' + totalMarks(m) + ' marks</b> in ' + m.types.reduce(function (a, t) { return a + (+t.n || 0); }, 0) + ' questions';
+    });
+    rowInputs('lx', 'levels', function () { var P = totalP(m); $('pSum').innerHTML = 'Total: <b class="' + (P === 100 ? '' : 'bad') + '">' + P + '%</b>' + (P === 100 ? '' : ' — percentages are scaled to fit'); });
+    function delBtn(attr, arr) {
+      Array.prototype.forEach.call(document.querySelectorAll('[' + attr + ']'), function (b) {
+        b.onclick = function () { m[arr].splice(+b.getAttribute(attr), 1); save(); render(); };
+      });
+    }
+    delBtn('data-dt', 'topics'); delBtn('data-dq', 'types'); delBtn('data-dl', 'levels');
+    $('addT').onclick = function () { m.topics.push({ name: '', w: 1 }); save(); render(); };
+    $('addQ').onclick = function () { m.types.push({ name: 'Question type', marks: 2, n: 1 }); save(); render(); };
+    $('addL').onclick = function () { m.levels.push({ name: '', p: 0 }); save(); render(); };
+    $('gen').onclick = function () {
+      var err = generate(m); if (err) return HSL.toast(err);
+      save(); render(); HSL.toast('Blueprint ready — ' + m.slots.length + ' questions, ' + totalMarks(m) + ' marks');
+    };
+    Array.prototype.forEach.call(document.querySelectorAll('.slot'), function (el) {
+      var s = m.slots[+el.getAttribute('data-i')];
+      Array.prototype.forEach.call(el.querySelectorAll('.sx'), function (x) {
+        x.addEventListener(x.tagName === 'SELECT' ? 'change' : 'input', function () { s[x.getAttribute('data-k')] = x.value; touch(); if (x.tagName === 'SELECT') { save(); render(); } });
+      });
+    });
+    if ($('pr')) $('pr').onclick = function () {
+      save();
+      var withQ = m.slots.some(function (s) { return (s.text || '').trim(); });
+      $('printArea').innerHTML = '<h2>' + esc(m.title || 'Question paper blueprint') + '</h2><div>' + esc([m.course, totalMarks(m) + ' marks', m.duration ? m.duration + ' minutes' : ''].filter(Boolean).join(' · ')) + '</div>' +
+        '<h4>Blueprint</h4>' + matrix(m).replace(/<div class="tblwrap">|<\/div>/g, '').replace(/<label[^>]*>/, '<h4>').replace('</label>', '</h4>') +
+        '<h4>Question slots</h4><table><tr><th>Q</th><th>Type</th><th>Marks</th><th>Topic</th><th>Level</th></tr>' +
+        m.slots.map(function (s) { return '<tr><td>Q' + s.no + '</td><td>' + esc(s.type) + '</td><td>' + s.marks + '</td><td>' + esc(s.topic) + '</td><td>' + esc(s.level) + '</td></tr>'; }).join('') + '</table>' +
+        (withQ ? '<div class="pb"><h2>' + esc(m.title || 'Question paper') + '</h2><div>' + esc([m.course, 'Maximum marks ' + totalMarks(m), m.duration ? 'Time ' + m.duration + ' minutes' : ''].filter(Boolean).join(' · ')) + '</div>' +
+          m.slots.map(function (s) { return '<div class="q"><b>Q' + s.no + '.</b> ' + esc(s.text || '…') + ' <span style="float:right">[' + s.marks + ']</span></div>'; }).join('') + '</div>' : '');
+      setTimeout(function () { window.print(); }, 100);
+    };
+    if ($('csv')) $('csv').onclick = function () {
+      var lines = [['Question', 'Type', 'Marks', 'Topic', 'Level', 'Question text']];
+      m.slots.forEach(function (s) { lines.push(['Q' + s.no, s.type, s.marks, s.topic, s.level, s.text || '']); });
+      var csv = lines.map(function (l) { return l.map(function (c) { c = String(c == null ? '' : c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\n');
+      HSL.download((m.title || 'Blueprint').replace(/[^\w\- ]+/g, '') + '.csv', '﻿' + csv, 'text/csv');
+    };
+    if ($('cp')) $('cp').onclick = function () { HSL.copyText(asText(m)); };
+    $('dup').onclick = function () { var c = JSON.parse(JSON.stringify(m)); c.id = HSL.uid(); c.title = (m.title || 'Untitled') + ' (copy)'; c.updated = c.created = Date.now(); DB.items.push(c); save(); go(c.id); };
+    $('del').onclick = function () { var at = DB.items.indexOf(m); DB.items.splice(at, 1); save(); go(null); HSL.undo('Blueprint deleted', function () { DB.items.splice(at, 0, m); save(); go(m.id); }); };
+  }
+  window.BP = { go: go };
+  window.addEventListener('pagehide', save);
+  render();
+})();
+</script>
+</body>
+</html>

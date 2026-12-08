@@ -1,0 +1,82 @@
+/* Health Sentinel Lite — one look for every tool page.
+   Loaded last on each page so it gently overrides the older pages' own styles:
+   one font family, one accent palette, comfortable touch targets. */
+:root{
+  --gold:#b7791f;--gold-light:#f6e3b5;--gold-pale:#fdf6e3;
+  --maroon:#00695C;--maroon-mid:#00897B;--maroon-light:#26a69a;--maroon-pale:#e0f2f1;
+  --green-deep:#00695C;--cream:#f4f8f7;--text-dark:#12312b;--text-mid:#3d635c;--text-light:#5f7b74
+}
+html{-webkit-text-size-adjust:100%}
+body{font-family:'DM Sans',-apple-system,"Segoe UI",Roboto,system-ui,Arial,sans-serif!important;-webkit-font-smoothing:antialiased}
+h1,h2,h3,h4,h5,.section-title,.rl-title,.panel-title{font-family:'DM Sans',-apple-system,Roboto,system-ui,sans-serif!important;letter-spacing:0!important}
+button,input,select,textarea{font-family:inherit}
+
+/* comfortable touch targets */
+button,.btn,a.btn,input[type=button],input[type=submit]{min-height:40px;touch-action:manipulation}
+input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]),select{min-height:44px;font-size:15px}
+textarea{font-size:15px}
+input[type=checkbox],input[type=radio]{width:20px;height:20px;accent-color:#00695C;flex:0 0 auto}
+label:has(>input[type=checkbox]),label:has(>input[type=radio]){min-height:36px}
+
+/* consistent rounded controls and focus ring */
+input,select,textarea{border-radius:10px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#00897B!important;box-shadow:0 0 0 3px rgba(0,137,123,.18)}
+button:focus-visible,a:focus-visible{outline:3px solid rgba(0,137,123,.45);outline-offset:2px}
+
+/* tables scroll sideways on phones instead of squashing */
+.tbl-wrap,.table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch}
+
+/* icons inside headings and buttons line up with the text */
+h1 [class^='ti-'],h2 [class^='ti-'],h3 [class^='ti-'],button [class^='ti-'],.btn [class^='ti-'],a [class^='ti-']{margin-right:.28em}
+.ic [class^='ti-']{margin:0;font-size:1em;vertical-align:middle}
+
+/* intro banner shown on a tool's first visit */
+.hs-intro{display:flex;gap:10px;align-items:flex-start;background:#e0f2f1;border:1px solid #cde5df;color:#12312b;border-radius:14px;padding:12px 14px;margin:12px auto;max-width:900px;font-size:14px;line-height:1.5}
+.hs-intro .ti-info-circle{color:#00695C;font-size:20px;vertical-align:0}
+.hs-intro b{display:block;margin-bottom:2px;color:#004D40}
+.hs-intro .x{margin-left:auto;background:none;border:none;color:#5f7b74;font-size:18px;min-height:0;padding:0 4px;cursor:pointer}
+.hs-intro .go{margin-top:8px;background:#00695C;color:#fff;border:none;border-radius:10px;padding:8px 12px;font-weight:700;font-size:13px;min-height:36px;cursor:pointer}
+
+/* undo snackbar */
+.hs-snack{position:fixed;left:50%;bottom:22px;transform:translate(-50%,30px);opacity:0;transition:all .2s;background:#12312b;color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:14px;align-items:center;font-size:14px;z-index:10000;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:92vw}
+.hs-snack.on{opacity:1;transform:translate(-50%,0)}
+.hs-snack button{background:none;border:none;color:#80CBC4;font-weight:800;font-size:14px;min-height:32px;cursor:pointer;text-transform:uppercase;letter-spacing:.04em}
+
+@media print{.hs-intro,.hs-snack{display:none!important}}
+
+/* ---------- phone-width fixes: nothing should run off the right edge ---------- */
+img,svg,canvas,video{max-width:100%}
+.g2>*,.g3>*,.g4>*,.grid>*,.row>*,.ff,.cards>*{min-width:0}
+table{max-width:100%}
+@media (max-width:600px){
+  .content{padding-left:12px!important;padding-right:12px!important}
+  .card{padding-left:14px!important;padding-right:14px!important}
+  .g2,.g3,.g4{grid-template-columns:minmax(0,1fr)!important}
+  /* reference tables: tighter cells so they fit */
+  .cal-section td,.cal-section th,.ct-table td,table.ms td,.trk-table td,.trk-table th{overflow-wrap:anywhere}
+  .cal-section table th,.cal-section table td,.trk-table th,.trk-table td{padding:6px 5px!important;font-size:.76rem!important}
+  /* Research Lab 2x2 tables fit the screen */
+  .ct-table{min-width:0!important;table-layout:fixed;width:100%!important}
+  .ct-table td:first-child{width:30%!important}
+  .ct-cell{padding:8px 4px!important;font-size:.76rem!important}
+  .ct-hdr{font-size:.68rem!important;padding:8px 2px!important;hyphens:auto;overflow-wrap:break-word!important}
+  .ct-inp{width:100%!important;max-width:96px;padding:8px 2px!important;min-height:40px}
+  /* Dissertation milestones: one card per milestone instead of a wide table */
+  table.ms thead{display:none}
+  table.ms,table.ms tbody{display:block;width:100%}
+  table.ms tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:6px 8px;border:1px solid #d7e8e3;border-radius:12px;padding:10px;margin-bottom:8px;background:#fff}
+  table.ms td{display:block;border:none!important;padding:0!important;min-width:0}
+  table.ms td:first-child{grid-column:1/-1}
+  table.ms td::before{display:block;font-size:11px;font-weight:700;color:#5f7b74;margin-bottom:2px}
+  table.ms td:nth-child(1)::before{content:'Milestone'}
+  table.ms td:nth-child(2)::before{content:'Target date'}
+  table.ms td:nth-child(3)::before{content:'Status'}
+  table.ms td:nth-child(4)::before{content:'Completed on'}
+  table.ms td input,table.ms td select{width:100%!important;min-width:0}
+}
+/* old maroon-and-gold table headers → app teal */
+.ct-hdr{background:linear-gradient(135deg,#004D40,#00897B)!important;color:#fff!important}
+.ct-total{background:#f2faf8!important;color:#004D40!important}
+.ct-cell{border-color:#d7e8e3!important}
+/* wide data grids scroll sideways: show a hint */
+.hs-swipe{font-size:12px;color:#5f7b74;margin:4px 2px;display:flex;align-items:center;gap:4px}

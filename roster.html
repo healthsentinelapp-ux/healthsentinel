@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Health Sentinel">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="ios.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Duty Roster — Health Sentinel</title>
+<link rel="stylesheet" href="lite.css">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="auth.css">
+<style>
+  .person{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px;background:var(--surface)}
+  .person.off{opacity:.55}
+  .person .top{display:grid;grid-template-columns:28px minmax(0,1fr) minmax(0,.8fr) 40px;gap:8px;align-items:center}
+  .person .num{font-weight:800;color:var(--mut);text-align:center}
+  .person .flags{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:8px;font-size:13px}
+  .person .flags label{display:flex;align-items:center;gap:6px;margin:0;font-weight:600;color:var(--ink)}
+  .person .flags input{width:20px;height:20px;accent-color:var(--teal)}
+  .xbtn{border:none;background:#fdecec;color:var(--red);border-radius:9px;height:40px;font-weight:800;cursor:pointer}
+  input[type=text],input[type=date],input[type=number],select,textarea{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font-size:15px;font-family:inherit;background:var(--field);color:var(--ink);min-height:44px}
+  textarea{min-height:90px}
+  label{display:block;font-size:12.5px;font-weight:700;color:var(--mut);margin:10px 0 4px}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:var(--teal-l);color:var(--accent-ink);border-radius:999px;padding:6px 6px 6px 12px;font-size:13px;font-weight:600}
+  .chip button{border:none;background:rgba(0,0,0,.08);color:inherit;border-radius:50%;width:24px;height:24px;cursor:pointer;font-weight:800}
+  .days{display:flex;gap:6px;flex-wrap:wrap}
+  .days label{display:flex;align-items:center;gap:5px;margin:0;padding:8px 10px;border:1.5px solid var(--line);border-radius:10px;color:var(--ink);font-weight:700}
+  .days input{width:18px;height:18px;accent-color:var(--teal)}
+  .tblwrap{overflow-x:auto;margin-top:10px;border:1px solid var(--line);border-radius:12px}
+  table.rt{width:100%;border-collapse:collapse;font-size:13.5px;min-width:520px}
+  table.rt th{background:var(--teal);color:#fff;text-align:left;padding:8px 9px;font-size:12px;letter-spacing:.3px}
+  table.rt td{border-top:1px solid var(--line);padding:8px 9px;vertical-align:top}
+  table.rt tr.long td{background:var(--teal-l2)}
+  table.rt .who{font-weight:800}
+  table.rt .warn{color:var(--red);font-weight:700}
+  table.rt .sm{font-size:12px;color:var(--mut)}
+  .badge{display:inline-block;font-size:11px;font-weight:800;border-radius:6px;padding:1px 6px;background:#fff3cd;color:#7a5c00;margin-left:4px}
+  .counts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .counts span{background:var(--teal-l);color:var(--accent-ink);border-radius:8px;padding:5px 9px;font-size:13px;font-weight:700}
+  .hint{font-size:12.5px;color:var(--mut);margin-top:8px}
+  .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+  .g2 > *{min-width:0}
+  @media (max-width:420px){ .person .top{grid-template-columns:24px minmax(0,1fr) 40px} .person .top .role{grid-column:2/3} }
+  #printArea{display:none}
+  @media print{#app,.appbar{display:none!important}#printArea{display:block;font-size:12px;color:#000}
+    #printArea table{border-collapse:collapse;width:100%}#printArea th,#printArea td{border:1px solid #999;padding:4px 6px;text-align:left}
+    #printArea th{background:#00695c;color:#fff}#printArea h2{margin:0 0 4px}}
+</style>
+<script src="crypto-js.js"></script>
+<script src="auth.js"></script>
+<script src="lite.js"></script>
+<link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="lite-theme.css">
+<script src="lite-ui.js" defer></script>
+</head>
+<body>
+<div class="appbar"><a class="back" href="index.html">←</a><h1>Duty Roster</h1></div>
+<div class="wrap" id="app">
+  <div class="tabs">
+    <button class="tab on" data-p="team"><i class=ti-users aria-hidden=true></i> Team</button>
+    <button class="tab" data-p="away"><i class=ti-calendar aria-hidden=true></i> Leave &amp; holidays</button>
+    <button class="tab" data-p="roster"><i class=ti-list-check aria-hidden=true></i> Roster</button>
+  </div>
+
+  <!-- TEAM -->
+  <div class="pane on" id="p-team">
+    <div class="sec">
+      <h3>Duty settings</h3>
+      <label>Roster title</label>
+      <input type="text" id="s-title" placeholder="e.g. Night duty roster">
+      <div class="g2">
+        <div><label>Weekday duty hours</label><input type="text" id="s-wdHours" placeholder="e.g. 2 pm – 8:30 am"></div>
+        <div><label>Weekend / holiday duty hours</label><input type="text" id="s-shHours" placeholder="e.g. 8:30 am – 8:30 am (24 h)"></div>
+      </div>
+      <label>Days that count as weekend duty</label>
+      <div class="days" id="s-days"></div>
+      <div class="person" style="margin-top:12px">
+        <div class="flags" style="margin-top:0">
+          <label><input type="checkbox" id="s-rest"> Keep at least one free day between duties</label>
+          <label><input type="checkbox" id="s-standby"> Show a standby (the next day's person)</label>
+        </div>
+      </div>
+    </div>
+
+    <div class="sec">
+      <h3>People <span style="display:flex;gap:6px"><button class="btn sm ghost" id="pasteBtn">Paste names</button><button class="btn sm" id="addP">+ Add</button></span></h3>
+      <div id="pasteBox" style="display:none">
+        <label>One name per line (add a role after a comma if you like)</label>
+        <textarea id="pasteTx" placeholder="Anita Rao, Team lead&#10;Rahul Menon&#10;Priya S, Analyst"></textarea>
+        <div class="actions"><button class="btn sm" id="pasteAdd">Add these names</button><button class="btn sm ghost" id="pasteCancel">Cancel</button></div>
+      </div>
+      <div id="people"></div>
+      <div class="hint" id="pSummary"></div>
+    </div>
+  </div>
+
+  <!-- LEAVE & HOLIDAYS -->
+  <div class="pane" id="p-away">
+    <div class="sec">
+      <h3>Leave and other absence</h3>
+      <div class="note" style="margin-top:0">People are skipped on these dates, and get a free day after they return.</div>
+      <label>Person</label><select id="a-who"></select>
+      <div class="g2">
+        <div><label>From</label><input type="date" id="a-from"></div>
+        <div><label>To</label><input type="date" id="a-to"></div>
+      </div>
+      <label>Reason (optional)</label><input type="text" id="a-why" placeholder="e.g. Leave, Training, Conference">
+      <div class="actions"><button class="btn" id="a-add">+ Add absence</button></div>
+      <div class="list" id="awayList" style="margin-top:12px"></div>
+    </div>
+    <div class="sec">
+      <h3>Holidays</h3>
+      <div class="note" style="margin-top:0">Holidays use the weekend duty and the weekend rotation.</div>
+      <div class="g2">
+        <div><label>Date</label><input type="date" id="h-date"></div>
+        <div><label>Name (optional)</label><input type="text" id="h-label" placeholder="e.g. Republic Day"></div>
+      </div>
+      <div class="actions"><button class="btn" id="h-add">+ Add holiday</button></div>
+      <div class="chips" id="holList"></div>
+    </div>
+  </div>
+
+  <!-- ROSTER -->
+  <div class="pane" id="p-roster">
+    <div class="sec">
+      <h3>Make the roster</h3>
+      <div class="g2">
+        <div><label>Start date</label><input type="date" id="r-start"></div>
+        <div><label>Number of days (up to 62)</label><input type="number" id="r-days" min="1" max="62" value="30"></div>
+      </div>
+      <div class="actions">
+        <button class="btn" id="r-gen"><i class=ti-refresh aria-hidden=true></i> Make roster</button>
+        <button class="btn ghost" id="r-cont"><i class=ti-arrow-right aria-hidden=true></i> Continue next period</button>
+      </div>
+      <div class="hint" id="rollHint"></div>
+    </div>
+    <div id="rosterOut"></div>
+  </div>
+</div>
+<div id="printArea"></div>
+
+<script>
+(function () {
+  'use strict';
+  var $ = HSL.$, esc = HSL.esc, KEY = 'hs_roster_v1';
+  var DOW = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  var S = HSL.load(KEY, null) || {};
+  S.people = S.people || []; S.away = S.away || []; S.holidays = S.holidays || [];
+  S.set = S.set || { title: 'Duty roster', wdHours: '', shHours: '', weekend: [0], rest: true, standby: true };
+  if (!Array.isArray(S.set.weekend)) S.set.weekend = [0];
+  S.startWd = S.startWd || 0; S.startSh = S.startSh || 0;
+
+  function save() { HSL.save(KEY, S); }
+  function find(id) { for (var i = 0; i < S.people.length; i++) if (S.people[i].id === id) return S.people[i]; return null; }
+  function parseD(s) { var p = (s || '').split('-'); return new Date(+p[0], (+p[1]) - 1, +p[2]); }
+  function iso(d) { function p(n) { return (n < 10 ? '0' : '') + n; } return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
+  function nice(s) { return HSL.fmtDate(s); }
+  function label(p) { return p ? p.name + (p.role ? ' (' + p.role + ')' : '') : ''; }
+  function awayOn(p, day) {
+    var out = [];
+    S.away.forEach(function (a) {
+      if (a.pid !== p.id) return;
+      if (a.from && day < a.from) return;
+      if (a.to && day > a.to) return;
+      out.push(a.why || 'Away');
+    });
+    return out;
+  }
+
+  /* ---------------- settings ---------------- */
+  function paintSettings() {
+    $('s-title').value = S.set.title || '';
+    $('s-wdHours').value = S.set.wdHours || '';
+    $('s-shHours').value = S.set.shHours || '';
+    $('s-rest').checked = S.set.rest !== false;
+    $('s-standby').checked = S.set.standby !== false;
+    $('s-days').innerHTML = [5, 6, 0].map(function (d) {
+      return '<label><input type="checkbox" data-d="' + d + '"' + (S.set.weekend.indexOf(d) >= 0 ? ' checked' : '') + '> ' + DOW[d].slice(0, 3) + '</label>';
+    }).join('');
+    Array.prototype.forEach.call($('s-days').querySelectorAll('input'), function (c) {
+      c.onchange = function () {
+        var d = +c.getAttribute('data-d'), at = S.set.weekend.indexOf(d);
+        if (c.checked && at < 0) S.set.weekend.push(d);
+        if (!c.checked && at >= 0) S.set.weekend.splice(at, 1);
+        save();
+      };
+    });
+  }
+  ['title', 'wdHours', 'shHours'].forEach(function (k) {
+    $('s-' + k).addEventListener('input', function () { S.set[k] = this.value; save(); });
+  });
+  $('s-rest').onchange = function () { S.set.rest = this.checked; save(); };
+  $('s-standby').onchange = function () { S.set.standby = this.checked; save(); if (S.gen) paintRoster(); };
+
+  /* ---------------- people ---------------- */
+  function paintPeople() {
+    var box = $('people');
+    if (!S.people.length) {
+      box.innerHTML = '<div class="empty">No one added yet. Use <b>+ Add</b>, or <b>Paste names</b> to add a whole list at once.</div>';
+    } else {
+      box.innerHTML = S.people.map(function (p, i) {
+        return '<div class="person' + (p.exc ? ' off' : '') + '" data-id="' + p.id + '">' +
+          '<div class="top"><div class="num">' + (i + 1) + '</div>' +
+          '<input type="text" data-novoice data-f="name" value="' + esc(p.name) + '" placeholder="Name">' +
+          '<input type="text" data-novoice class="role" data-f="role" value="' + esc(p.role || '') + '" placeholder="Role (optional)">' +
+          '<button class="xbtn" data-del title="Remove">✕</button></div>' +
+          '<div class="flags">' +
+          '<label><input type="checkbox" data-c="wd"' + (p.wd ? ' checked' : '') + (p.exc ? ' disabled' : '') + '> Weekdays</label>' +
+          '<label><input type="checkbox" data-c="sh"' + (p.sh ? ' checked' : '') + (p.exc ? ' disabled' : '') + '> Weekends / holidays</label>' +
+          '<label><input type="checkbox" data-c="exc"' + (p.exc ? ' checked' : '') + '> No duty</label></div></div>';
+      }).join('');
+    }
+    Array.prototype.forEach.call(box.querySelectorAll('.person'), function (row) {
+      var p = find(row.getAttribute('data-id'));
+      Array.prototype.forEach.call(row.querySelectorAll('input[data-f]'), function (inp) {
+        inp.addEventListener('input', function () { p[inp.getAttribute('data-f')] = inp.value; save(); paintAwayWho(); });
+      });
+      Array.prototype.forEach.call(row.querySelectorAll('input[data-c]'), function (c) {
+        c.onchange = function () { p[c.getAttribute('data-c')] = c.checked; save(); paintPeople(); };
+      });
+      row.querySelector('[data-del]').onclick = function () {
+        var at = S.people.indexOf(p); S.people.splice(at, 1); save(); paintPeople(); paintAwayWho();
+        HSL.undo((p.name || 'Person') + ' removed', function () { S.people.splice(at, 0, p); save(); paintPeople(); paintAwayWho(); });
+      };
+    });
+    var wd = S.people.filter(function (p) { return p.wd && !p.exc; }).length,
+        sh = S.people.filter(function (p) { return p.sh && !p.exc; }).length;
+    $('pSummary').innerHTML = S.people.length ? '<b>' + S.people.length + '</b> people · <b>' + wd + '</b> on weekday duty · <b>' + sh + '</b> on weekend / holiday duty' : '';
+  }
+  function addPerson(name, role) {
+    var p = { id: HSL.uid(), name: name || '', role: role || '', wd: true, sh: true, exc: false };
+    S.people.push(p); return p;
+  }
+  $('addP').onclick = function () {
+    addPerson(); save(); paintPeople(); paintAwayWho();
+    var rows = $('people').querySelectorAll('.person'); var inp = rows.length && rows[rows.length - 1].querySelector('input[data-f="name"]');
+    if (inp) inp.focus();
+  };
+  $('pasteBtn').onclick = function () { $('pasteBox').style.display = ''; $('pasteTx').focus(); };
+  $('pasteCancel').onclick = function () { $('pasteBox').style.display = 'none'; };
+  $('pasteAdd').onclick = function () {
+    var seen = {}; S.people.forEach(function (p) { seen[(p.name || '').trim().toLowerCase()] = 1; });
+    var n = 0;
+    $('pasteTx').value.split(/\r?\n/).forEach(function (line) {
+      var parts = line.split(','), nm = (parts[0] || '').trim(), role = parts.slice(1).join(',').trim();
+      if (!nm || seen[nm.toLowerCase()]) return; seen[nm.toLowerCase()] = 1; addPerson(nm, role); n++;
+    });
+    save(); $('pasteTx').value = ''; $('pasteBox').style.display = 'none'; paintPeople(); paintAwayWho();
+    HSL.toast(n ? n + ' name(s) added' : 'No new names to add');
+  };
+
+  /* ---------------- leave & holidays ---------------- */
+  function paintAwayWho() {
+    var sel = $('a-who'), cur = sel.value;
+    sel.innerHTML = S.people.length ? S.people.map(function (p) { return '<option value="' + p.id + '">' + esc(label(p) || 'Unnamed') + '</option>'; }).join('')
+                                    : '<option value="">Add people on the Team tab first</option>';
+    if (cur) sel.value = cur;
+  }
+  function paintAway() {
+    var list = S.away.slice().sort(function (a, b) { return (a.from || '') < (b.from || '') ? -1 : 1; });
+    $('awayList').innerHTML = list.length ? list.map(function (a) {
+      var p = find(a.pid);
+      return '<div class="item" style="cursor:default;display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><div class="t">' + esc(p ? label(p) : '(removed person)') + '</div>' +
+        '<div class="s">' + esc(nice(a.from)) + ' → ' + esc(nice(a.to)) + (a.why ? ' · ' + esc(a.why) : '') + '</div></div>' +
+        '<button class="xbtn" style="width:40px" data-aw="' + a.id + '">✕</button></div>';
+    }).join('') : '<div class="empty">No absences added.</div>';
+    Array.prototype.forEach.call($('awayList').querySelectorAll('[data-aw]'), function (b) {
+      b.onclick = function () { S.away = S.away.filter(function (a) { return a.id !== b.getAttribute('data-aw'); }); save(); paintAway(); };
+    });
+  }
+  $('a-add').onclick = function () {
+    var pid = $('a-who').value, f = $('a-from').value, t = $('a-to').value || f;
+    if (!pid) return HSL.toast('Add people on the Team tab first');
+    if (!f) return HSL.toast('Pick the first day away');
+    if (t < f) { var x = f; f = t; t = x; }
+    S.away.push({ id: HSL.uid(), pid: pid, from: f, to: t, why: $('a-why').value.trim() });
+    save(); $('a-from').value = ''; $('a-to').value = ''; $('a-why').value = ''; paintAway(); HSL.toast('Absence added');
+  };
+  function paintHol() {
+    $('holList').innerHTML = S.holidays.length ? S.holidays.map(function (h) {
+      return '<span class="chip">' + esc(nice(h.date)) + (h.label ? ' — ' + esc(h.label) : '') + ' <button data-h="' + h.date + '" title="Remove">✕</button></span>';
+    }).join('') : '<span class="note" style="margin:0">No holidays added.</span>';
+    Array.prototype.forEach.call($('holList').querySelectorAll('[data-h]'), function (b) {
+      b.onclick = function () { S.holidays = S.holidays.filter(function (h) { return h.date !== b.getAttribute('data-h'); }); save(); paintHol(); };
+    });
+  }
+  $('h-add').onclick = function () {
+    var d = $('h-date').value; if (!d) return HSL.toast('Pick a date');
+    if (S.holidays.some(function (h) { return h.date === d; })) return HSL.toast('That date is already listed');
+    S.holidays.push({ date: d, label: $('h-label').value.trim() });
+    S.holidays.sort(function (a, b) { return a.date < b.date ? -1 : 1; });
+    save(); $('h-date').value = ''; $('h-label').value = ''; paintHol();
+  };
+
+  /* ---------------- generate ---------------- */
+  function generate(opts) {
+    opts = opts || {};
+    var start = $('r-start').value, days = parseInt($('r-days').value, 10);
+    if (!start) return HSL.toast('Pick a start date');
+    if (!days || days < 1) return HSL.toast('Enter the number of days');
+    if (days > 62) { days = 62; $('r-days').value = 62; }
+    var wdPool = S.people.filter(function (p) { return p.wd && !p.exc && p.name; }),
+        shPool = S.people.filter(function (p) { return p.sh && !p.exc && p.name; });
+    if (!wdPool.length && !shPool.length) return HSL.toast('Add people (with names) on the Team tab first');
+    var hol = {}; S.holidays.forEach(function (h) { hol[h.date] = h.label || 'Holiday'; });
+    var d0 = parseD(start), meta = [], wi = S.startWd || 0, si = S.startSh || 0, savedWi = wi, savedSi = si, last = {};
+    if (opts.seed && opts.seed.id) last[opts.seed.id] = opts.seed.date;
+    /* one extra day is worked out so the last real day knows its standby */
+    for (var k = 0; k <= days; k++) {
+      var d = new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + k), di = iso(d),
+          yd = iso(new Date(d0.getFullYear(), d0.getMonth(), d0.getDate() + k - 1)),
+          isHol = hol.hasOwnProperty(di), long = isHol || S.set.weekend.indexOf(d.getDay()) >= 0,
+          pool = long ? shPool : wdPool, who = null, idx = -1, skipped = [], relaxed = false;
+      if (pool.length) {
+        var ptr = long ? si : wi, n, j, c;
+        for (n = 0; n < pool.length; n++) {      /* first choice: honour the rest rules */
+          j = (ptr + n) % pool.length; c = pool[j];
+          var aw = awayOn(c, di);
+          if (aw.length) { if (k < days) skipped.push(c.name + ' (' + aw.join(', ') + ')'); continue; }
+          if (S.set.rest !== false && (awayOn(c, yd).length || last[c.id] === yd)) continue;
+          who = c; idx = j; break;
+        }
+        if (!who) for (n = 0; n < pool.length; n++) { /* last resort: cover the day anyway */
+          j = (ptr + n) % pool.length; c = pool[j];
+          if (awayOn(c, di).length) continue;
+          who = c; idx = j; relaxed = S.set.rest !== false; break;
+        }
+        if (who) { if (long) si = (idx + 1) % pool.length; else wi = (idx + 1) % pool.length; last[who.id] = di; }
+      }
+      meta.push({ di: di, dow: d.getDay(), long: long, isHol: isHol, hol: hol[di], who: who, skipped: skipped, relaxed: relaxed });
+      if (k === days - 1) { savedWi = wi; savedSi = si; }
+    }
+    var rows = [];
+    for (k = 0; k < days; k++) {
+      var m = meta[k], nx = meta[k + 1], sb = nx ? nx.who : null;
+      if (sb && m.who && sb.id === m.who.id) {
+        var fp = m.long ? shPool : wdPool; sb = null;
+        for (var q = 0; q < fp.length; q++) if (fp[q].id !== m.who.id && !awayOn(fp[q], m.di).length) { sb = fp[q]; break; }
+      }
+      var note = '';
+      if (!m.who) note = 'Nobody free — everyone in this rotation is away';
+      else {
+        if (m.relaxed) note = 'No rested person free — given without the usual free day';
+        if (m.skipped.length) note = (note ? note + ' · ' : '') + 'Away: ' + m.skipped.join('; ');
+      }
+      rows.push({ date: m.di, day: DOW[m.dow], long: m.long,
+        type: m.long ? (m.isHol ? 'Holiday' + (m.hol && m.hol !== 'Holiday' ? ' — ' + m.hol : '') : 'Weekend') : 'Weekday',
+        pid: m.who ? m.who.id : '', who: label(m.who), sbid: sb ? sb.id : '', standby: label(sb), note: note, warn: !m.who || m.relaxed });
+    }
+    var lr = meta[days - 1] || {};
+    S.roll = { nextWd: savedWi, nextSh: savedSi, endDate: lr.di || start, tailId: lr.who ? lr.who.id : '' };
+    S.gen = { start: start, days: days, rows: rows, at: Date.now() };
+    save(); paintRoster(); HSL.toast('Roster ready — ' + days + ' days');
+  }
+  $('r-gen').onclick = function () { generate(); };
+  $('r-cont').onclick = function () {
+    if (!S.roll || !S.roll.endDate) return HSL.toast('Make a roster first');
+    S.startWd = S.roll.nextWd || 0; S.startSh = S.roll.nextSh || 0;
+    var nd = parseD(S.roll.endDate); nd.setDate(nd.getDate() + 1);
+    $('r-start').value = iso(nd);
+    generate({ seed: { id: S.roll.tailId, date: S.roll.endDate } });
+  };
+
+  /* ---------------- show, swap, share ---------------- */
+  function paintRoster() {
+    var out = $('rosterOut'), hint = $('rollHint');
+    if (!S.gen || !S.gen.rows || !S.gen.rows.length) { out.innerHTML = ''; hint.innerHTML = ''; return; }
+    var rows = S.gen.rows, sb = S.set.standby !== false, counts = {};
+    rows.forEach(function (r) { if (r.who) counts[r.who] = (counts[r.who] || 0) + 1; });
+    var opts = rows.map(function (r, i) { return '<option value="' + i + '">' + esc(nice(r.date)) + ' (' + r.day.slice(0, 3) + ') — ' + esc(r.who || 'nobody') + '</option>'; }).join('');
+    var h = '<div class="sec"><h3>' + esc(S.set.title || 'Duty roster') + '</h3>' +
+      '<div class="s note" style="margin-top:0">' + esc(nice(S.gen.start)) + ' → ' + esc(nice(rows[rows.length - 1].date)) + ' · ' + rows.length + ' days' +
+      (S.set.wdHours ? ' · Weekdays ' + esc(S.set.wdHours) : '') + (S.set.shHours ? ' · Weekends/holidays ' + esc(S.set.shHours) : '') + '</div>' +
+      '<div class="tblwrap"><table class="rt"><thead><tr><th>Date</th><th>Type</th><th>On duty</th>' + (sb ? '<th>Standby</th>' : '') + '<th>Notes</th></tr></thead><tbody>' +
+      rows.map(function (r) {
+        return '<tr' + (r.long ? ' class="long"' : '') + '><td style="white-space:nowrap">' + esc(nice(r.date)) + '<div class="sm">' + r.day + '</div></td>' +
+          '<td>' + esc(r.type) + '</td>' +
+          '<td class="who">' + (r.who ? esc(r.who) : '<span class="warn">— nobody —</span>') + (r.swapped ? '<span class="badge">swapped</span>' : '') + '</td>' +
+          (sb ? '<td>' + (r.standby ? esc(r.standby) : '<span class="sm">—</span>') + '</td>' : '') +
+          '<td class="' + (r.warn ? 'warn' : 'sm') + '" style="font-size:12px">' + esc(r.note) + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+    var names = Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; });
+    h += '<label style="margin-top:14px">Duties per person (fairness check)</label><div class="counts">' +
+      names.map(function (n) { return '<span>' + esc(n) + ': ' + counts[n] + '</span>'; }).join('') + '</div>';
+    h += '<div class="actions"><button class="btn" id="o-copy"><i class=ti-copy aria-hidden=true></i> Copy as text</button>' +
+      '<button class="btn ghost" id="o-wa"><i class=ti-brand-whatsapp aria-hidden=true></i> WhatsApp</button>' +
+      '<button class="btn ghost" id="o-csv"><i class=ti-table aria-hidden=true></i> Excel (CSV)</button>' +
+      '<button class="btn ghost" id="o-print"><i class=ti-printer aria-hidden=true></i> Print / PDF</button></div></div>';
+    h += '<div class="sec"><h3>Exchange two duties</h3><div class="note" style="margin-top:0">For a mutual swap between two people. The standby is updated to match.</div>' +
+      '<label>Day A</label><select id="sw-a">' + opts + '</select><label>Day B</label><select id="sw-b">' + opts + '</select>' +
+      '<div class="actions"><button class="btn" id="sw-go"><i class=ti-repeat aria-hidden=true></i> Swap</button></div></div>';
+    out.innerHTML = h;
+    if (rows.length > 1) $('sw-b').value = '1';
+    var nd = parseD(S.roll.endDate); nd.setDate(nd.getDate() + 1);
+    hint.innerHTML = 'This roster ends on <b>' + esc(nice(S.roll.endDate)) + '</b>. <b>Continue next period</b> starts on ' + esc(nice(iso(nd))) + ' and carries on the rotation where it stopped.';
+    $('o-copy').onclick = function () { HSL.copyText(asText()); };
+    $('o-wa').onclick = function () { HSL.whatsapp(asText()); };
+    $('o-csv').onclick = function () {
+      var lines = [['Date', 'Day', 'Type', 'Hours', 'On duty', 'Standby', 'Notes']];
+      rows.forEach(function (r) { lines.push([r.date, r.day, r.type, r.long ? S.set.shHours || '' : S.set.wdHours || '', r.who, sb ? r.standby : '', r.note]); });
+      var csv = lines.map(function (l) { return l.map(function (c) { c = String(c == null ? '' : c); return /[",\n]/.test(c) ? '"' + c.replace(/"/g, '""') + '"' : c; }).join(','); }).join('\n');
+      HSL.download((S.set.title || 'Duty roster').replace(/[^\w\- ]+/g, '') + ' ' + S.gen.start + '.csv', '﻿' + csv, 'text/csv');
+    };
+    $('o-print').onclick = function () {
+      $('printArea').innerHTML = '<h2>' + esc(S.set.title || 'Duty roster') + '</h2><p>' + esc(nice(S.gen.start)) + ' to ' + esc(nice(rows[rows.length - 1].date)) +
+        (S.set.wdHours ? ' · Weekdays ' + esc(S.set.wdHours) : '') + (S.set.shHours ? ' · Weekends/holidays ' + esc(S.set.shHours) : '') + '</p>' +
+        '<table><thead><tr><th>Date</th><th>Day</th><th>Type</th><th>On duty</th>' + (sb ? '<th>Standby</th>' : '') + '<th>Notes</th></tr></thead><tbody>' +
+        rows.map(function (r) { return '<tr' + (r.long ? ' style="background:#f2f2f2"' : '') + '><td>' + esc(nice(r.date)) + '</td><td>' + r.day + '</td><td>' + esc(r.type) + '</td><td>' + esc(r.who || '—') + '</td>' + (sb ? '<td>' + esc(r.standby || '—') + '</td>' : '') + '<td>' + esc(r.note) + '</td></tr>'; }).join('') +
+        '</tbody></table>';
+      setTimeout(function () { window.print(); }, 100);
+    };
+    $('sw-go').onclick = function () {
+      var a = +$('sw-a').value, b = +$('sw-b').value;
+      if (a === b) return HSL.toast('Pick two different days');
+      if (!rows[a].who || !rows[b].who) return HSL.toast('Both days need someone on duty');
+      if (rows[a].pid === rows[b].pid) return HSL.toast('Same person on both days');
+      ['pid', 'who'].forEach(function (k) { var t = rows[a][k]; rows[a][k] = rows[b][k]; rows[b][k] = t; });
+      rows[a].swapped = rows[b].swapped = true;
+      for (var k = 0; k < rows.length - 1; k++) { rows[k].standby = rows[k + 1].who; rows[k].sbid = rows[k + 1].pid; }
+      save(); paintRoster(); HSL.toast('Duties exchanged');
+    };
+  }
+  function asText() {
+    var rows = S.gen.rows, sb = S.set.standby !== false, o = [(S.set.title || 'Duty roster').toUpperCase(),
+      nice(S.gen.start) + ' to ' + nice(rows[rows.length - 1].date)];
+    if (S.set.wdHours) o.push('Weekdays: ' + S.set.wdHours);
+    if (S.set.shHours) o.push('Weekends/holidays: ' + S.set.shHours);
+    o.push('');
+    rows.forEach(function (r) {
+      o.push(nice(r.date) + ' (' + r.day.slice(0, 3) + (r.long ? ', ' + r.type : '') + ') — ' + (r.who || 'nobody') + (sb && r.standby ? ' · standby: ' + r.standby : ''));
+    });
+    return o.join('\n');
+  }
+
+  /* ---------------- start ---------------- */
+  HSL.tabs();
+  $('r-start').value = HSL.today();
+  paintSettings(); paintPeople(); paintAwayWho(); paintAway(); paintHol(); paintRoster();
+  window.addEventListener('pagehide', save);
+})();
+</script>
+</body>
+</html>

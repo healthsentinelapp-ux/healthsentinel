@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Health Sentinel">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="ios.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Dissertation Timeline — Health Sentinel</title>
+<style>
+  :root{--teal:#00695C;--teal-d:#004D40;--teal-l:#e0f2f1;--teal-l2:#f2faf8;--ink:#12312b;--mut:#5f7b74;--line:#d7e8e3;--bg:#f4f8f7;--red:#c0392b;--amber:#b7791f;--green:#1b7a43;}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
+  .wrap{max-width:900px;margin:0 auto;padding:0 14px 40px}
+  .appbar{position:sticky;top:0;z-index:30;background:linear-gradient(135deg,var(--teal),var(--teal-d));color:#fff;padding:13px 16px;display:flex;align-items:center;gap:10px}
+  .appbar a.back{color:#fff;text-decoration:none;font-size:20px;font-weight:800}.appbar h1{margin:0;font-size:18px;font-weight:700}
+  .sec{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:14px}
+  .sec h3{margin:0 0 8px;font-size:15px;color:var(--teal-d)}
+  label{display:block;font-size:12.5px;font-weight:700;color:var(--ink);margin:8px 0 3px}
+  input,select,textarea{width:100%;padding:9px;border:1.5px solid var(--line);border-radius:9px;font-size:14px;font-family:inherit;background:#fff}
+  .row{display:flex;gap:10px;flex-wrap:wrap}.row>div{flex:1;min-width:110px}
+  table.ms{width:100%;border-collapse:collapse;margin-top:8px;font-size:12.5px}
+  table.ms th,table.ms td{border:1px solid var(--line);padding:5px 6px;text-align:left;vertical-align:middle}
+  table.ms th{background:var(--teal-l);color:var(--teal-d)}
+  table.ms td input,table.ms td select{padding:6px;border:1px solid var(--line);border-radius:6px;font-size:12.5px}
+  .st-done{color:var(--green);font-weight:800}.st-prog{color:var(--amber);font-weight:800}.st-no{color:var(--mut)}
+  .bar{height:12px;background:#e6efec;border-radius:7px;overflow:hidden;margin-top:8px}.bar>i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),var(--teal-d))}
+  .actions{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}.actions .btn{flex:1;min-width:120px}
+  .btn{border:none;border-radius:11px;padding:12px;font-size:14px;font-weight:800;cursor:pointer}
+  .btn.primary{background:linear-gradient(135deg,var(--teal),var(--teal-d));color:#fff}.btn.ghost{background:var(--teal-l);color:var(--teal-d)}
+  .note{font-size:12px;color:var(--mut);margin-top:10px}
+  #print{display:none}
+  @media print{@page{size:A4;margin:12mm}body{background:#fff}.appbar,.sec,.note,#hs-nav{display:none!important}.wrap{max-width:none;padding:0}
+    #print{display:block}#print table{width:100%;border-collapse:collapse;font-size:12px}#print th,#print td{border:1px solid #999;padding:4px 6px;text-align:left}#print th{background:#e0f2f1}#print h2{font-size:16px;margin:0 0 2px}#print .sub{font-size:11px;color:#555;margin-bottom:8px}}
+</style>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="auth.css">
+<script src="crypto-js.js"></script>
+<script src="auth.js"></script>
+<link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="lite-theme.css">
+<script src="lite-ui.js" defer></script>
+</head>
+<body>
+<div class="appbar"><a class="back" href="index.html">←</a><h1>Dissertation / Thesis Timeline</h1></div>
+<div class="wrap">
+
+  <div class="sec"><h3>Dissertation details</h3>
+    <div class="row"><div><label>Post-graduate / candidate</label><input id="cand"></div><div><label>Department</label><input id="dept"></div></div>
+    <div class="row"><div><label>Guide</label><input id="guide"></div><div><label>Co-guide</label><input id="coguide"></div></div>
+    <label>Topic / title</label><textarea id="topic"></textarea>
+    <div class="row"><div><label>University</label><input id="univ"></div><div><label>Registration year</label><input id="regyear" inputmode="numeric"></div><div><label>Due for submission</label><input id="subdue" type="date"></div></div>
+  </div>
+
+  <div class="sec"><h3>Milestones</h3>
+    <div style="overflow-x:auto"><table class="ms"><thead><tr><th>Milestone</th><th style="width:140px">Target date</th><th style="width:130px">Status</th><th style="width:140px">Completed on</th></tr></thead><tbody id="msBody"></tbody></table></div>
+    <div class="bar"><i id="prog" style="width:0%"></i></div>
+    <div class="note" id="progTxt" style="margin-top:6px">0 of 0 milestones completed.</div>
+    <div class="actions">
+      <button type="button" class="btn primary" id="printBtn"><i class=ti-printer aria-hidden=true></i> Print timeline</button>
+      <button type="button" class="btn ghost" id="remindBtn"><i class=ti-alarm aria-hidden=true></i> Send pending to reminders</button>
+      <button type="button" class="btn ghost" id="saveBtn"><i class=ti-device-floppy aria-hidden=true></i> Save</button>
+      <button type="button" class="btn ghost" id="loadBtn">↺ Load</button>
+    </div>
+    <div class="note">Pending milestones with a target date can be pushed to the Follow-up Reminders tool so they show up in your due-list. Saved on this device.</div>
+  </div>
+</div>
+<div id="print"></div>
+
+<script>
+function $(id){return document.getElementById(id)}
+function esc(s){return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')}
+var MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+function fmt(iso){if(!iso)return'';var d=new Date(iso+'T00:00:00');if(isNaN(d))return iso;return d.getDate()+' '+MON[d.getMonth()]+' '+d.getFullYear();}
+var MSLIST=['Topic finalisation','Protocol / synopsis preparation','Submission to Ethics Committee (IEC)','IEC approval','University registration','Pilot study','Data collection — start','Data collection — end','Data analysis','First draft / writing','Guide review & corrections','Plagiarism check','Submission to university'];
+var STATUS=['Not started','In progress','Done'];
+
+function opts(a,sel){return a.map(function(x){return '<option'+(x===sel?' selected':'')+'>'+esc(x)+'</option>';}).join('');}
+function msRow(v){v=v||{};var tr=document.createElement('tr');
+  tr.innerHTML='<td><input class="n" value="'+esc(v.n||'')+'"></td><td><input class="t" type="date" value="'+esc(v.t||'')+'"></td><td><select class="s">'+opts(STATUS,v.s||'Not started')+'</select></td><td><input class="d" type="date" value="'+esc(v.d||'')+'"></td>';
+  tr.querySelector('.s').addEventListener('change',prog);return tr;}
+function setRows(arr){$('msBody').innerHTML='';(arr&&arr.length?arr:MSLIST.map(function(n){return {n:n};})).forEach(function(v){$('msBody').appendChild(msRow(v));});prog();}
+function rows(){var out=[];Array.prototype.forEach.call(document.querySelectorAll('#msBody tr'),function(tr){var n=tr.querySelector('.n').value.trim();if(!n)return;out.push({n:n,t:tr.querySelector('.t').value,s:tr.querySelector('.s').value,d:tr.querySelector('.d').value});});return out;}
+function prog(){var rs=rows();var done=rs.filter(function(r){return r.s==='Done';}).length;var pct=rs.length?Math.round(done/rs.length*100):0;$('prog').style.width=pct+'%';$('progTxt').textContent=done+' of '+rs.length+' milestones completed ('+pct+'%).';}
+setRows();
+
+$('printBtn').addEventListener('click',function(){
+  var rs=rows();
+  var h='<h2>Dissertation Timeline</h2><div class="sub">'+esc($('cand').value||'')+(($('dept').value)?' · '+esc($('dept').value):'')+(($('guide').value)?' · Guide: '+esc($('guide').value):'')+'</div>';
+  if($('topic').value)h+='<div class="sub"><b>Topic:</b> '+esc($('topic').value)+'</div>';
+  h+='<div class="sub">'+[$('univ').value?'University: '+esc($('univ').value):'',$('regyear').value?'Reg year: '+esc($('regyear').value):'',$('subdue').value?'Submission due: '+esc(fmt($('subdue').value)):''].filter(Boolean).join(' · ')+'</div>';
+  h+='<table><thead><tr><th>Milestone</th><th>Target date</th><th>Status</th><th>Completed on</th></tr></thead><tbody>';
+  rs.forEach(function(r){h+='<tr><td>'+esc(r.n)+'</td><td>'+esc(fmt(r.t))+'</td><td>'+esc(r.s)+'</td><td>'+esc(fmt(r.d))+'</td></tr>';});
+  h+='</tbody></table>';$('print').innerHTML=h;setTimeout(function(){window.print()},200);
+});
+$('remindBtn').addEventListener('click',function(){
+  var cand=$('cand').value.trim()||'PG';var rs=rows().filter(function(r){return r.s!=='Done'&&r.t;});
+  if(!rs.length){alert('No pending milestones with a target date.');return;}
+  var a;try{a=JSON.parse(localStorage.getItem('hs_followups')||'[]')||[];}catch(e){a=[];}
+  rs.forEach(function(r){a.push({id:'m'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),name:cand+' — '+r.n,phone:'',type:'Thesis',date:r.t,note:$('topic').value||''});});
+  try{localStorage.setItem('hs_followups',JSON.stringify(a));}catch(e){}
+  alert(rs.length+' milestone(s) added to Follow-up Reminders.');
+});
+$('saveBtn').addEventListener('click',function(){
+  var o={cand:$('cand').value,dept:$('dept').value,guide:$('guide').value,coguide:$('coguide').value,topic:$('topic').value,univ:$('univ').value,regyear:$('regyear').value,subdue:$('subdue').value,rows:rows()};
+  try{localStorage.setItem('hs_thesis',JSON.stringify(o));alert('Saved on this device.');}catch(e){}
+});
+$('loadBtn').addEventListener('click',function(){
+  var raw;try{raw=localStorage.getItem('hs_thesis');}catch(e){}if(!raw){alert('No saved dissertation.');return;}
+  try{var o=JSON.parse(raw);['cand','dept','guide','coguide','topic','univ','regyear','subdue'].forEach(function(k){if($(k))$(k).value=o[k]||'';});setRows(o.rows);}catch(e){}
+});
+</script>
+
+<div id="hs-nav">
+<a id="hs-back" href="#" title="Go back" onclick="if(history.length>1){history.back();}else{location.href='index.html';}return false;">‹ Back</a>
+<a id="hs-home" href="index.html" title="Main menu">⌂ Menu</a>
+</div>
+<style id="hs-nav-css">#hs-nav{position:fixed;top:10px;right:14px;z-index:99999;display:flex;gap:8px}
+#hs-nav a{display:inline-flex;align-items:center;gap:6px;background:rgba(255,255,255,.95);color:#16324a;font-family:'DM Sans',-apple-system,'Segoe UI',Roboto,system-ui,Arial,sans-serif;font-weight:700;font-size:13px;line-height:1;padding:9px 14px;border-radius:22px;text-decoration:none;box-shadow:0 4px 14px rgba(0,0,0,.22);border:1px solid rgba(0,0,0,.06)}
+#hs-nav a:hover{background:#fff}#hs-home{background:#16324a;color:#fff;border-color:#16324a}
+@media print{#hs-nav{display:none!important}}</style>
+</body>
+</html>

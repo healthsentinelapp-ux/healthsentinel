@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Health Sentinel">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="ios.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Health Sentinel — Research, Fitness &amp; Productivity Tools</title>
+<meta name="description" content="Offline research statistics, study data analysis, fitness tracking and project-management tools.">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2b3c66">
+<link rel="icon" href="icon-192.png">
+<link rel="stylesheet" href="fonts.css">
+<style>
+  :root{
+    --primary:#2b3c66; --primary-d:#18274d; --primary-dd:#101c3a;
+    --primary-l:#e9edf7; --primary-l2:#f1f4fb;
+    --accent:#ef6b52; --accent-soft:#ff9c86; --accent-l:#ffe0d8;
+    --bg:#f5f6fb; --ink:#1b2438; --mut:#697089; --line:#e4e8f2; --card:#ffffff;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:'DM Sans',-apple-system,"Segoe UI",Roboto,system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.55}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 20px}
+  h1,h2,h3,.serif{font-family:'DM Serif Display',Georgia,serif;font-weight:400}
+
+  /* ---------- hero ---------- */
+  .hero{position:relative;overflow:hidden;background:linear-gradient(140deg,#2b3c66 0%,#18274d 70%,#101c3a 100%);color:#fff;text-align:center;padding:64px 20px 76px}
+  .hero::before,.hero::after{content:"";position:absolute;border-radius:50%;filter:blur(2px);opacity:.20;background:radial-gradient(circle at 30% 30%,var(--accent-soft),transparent 70%)}
+  .hero::before{width:420px;height:420px;top:-160px;right:-120px}
+  .hero::after{width:360px;height:360px;bottom:-180px;left:-120px;opacity:.16}
+  .hero .inner{position:relative;z-index:2;max-width:760px;margin:0 auto;animation:rise .8s cubic-bezier(.2,.7,.2,1) both}
+  .hero img{width:84px;height:84px;filter:drop-shadow(0 6px 16px rgba(0,0,0,.35));animation:float 6s ease-in-out infinite}
+  .hero h1{font-size:clamp(30px,6vw,50px);margin:14px 0 6px;letter-spacing:.5px;line-height:1.05}
+  .hero .tag{font-size:clamp(14px,2.4vw,17px);opacity:.94;max-width:600px;margin:0 auto}
+  .hero .rule{width:70px;height:3px;background:linear-gradient(90deg,var(--accent),var(--accent-soft));border-radius:3px;margin:20px auto 22px}
+  .stats{display:flex;gap:26px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+  .stats div{min-width:96px}
+  .stats b{display:block;font-family:'DM Serif Display',serif;font-size:24px;color:var(--accent-soft)}
+  .stats span{font-size:12px;letter-spacing:.5px;text-transform:uppercase;opacity:.85}
+  .wave{position:absolute;left:0;right:0;bottom:-1px;z-index:1;line-height:0}
+  .wave svg{width:100%;height:46px;display:block}
+
+  /* ---------- sections ---------- */
+  section.block{padding:36px 0 6px}
+  .sec-head{display:flex;align-items:baseline;gap:12px;margin:0 4px 4px}
+  .sec-head h2{font-size:clamp(22px,3.4vw,30px);color:var(--primary-d);margin:0}
+  .sec-head .n{font-size:12px;font-weight:700;color:var(--accent);letter-spacing:1px}
+  .sec-sub{margin:0 4px 18px;color:var(--mut);font-size:14px;max-width:640px}
+  .grp{font-size:15px;font-weight:800;color:var(--primary-d);margin:20px 4px 8px}
+  .grp-note{font-size:12px;font-weight:600;color:var(--mut)}
+  .sec-head::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--line),transparent)}
+
+  .grid{display:grid;grid-template-columns:1fr;gap:18px}
+  @media(min-width:600px){.grid{grid-template-columns:1fr 1fr}}
+  @media(min-width:920px){.grid{grid-template-columns:1fr 1fr 1fr}}
+
+  a.card{position:relative;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 20px 18px;text-decoration:none;color:inherit;overflow:hidden;
+    box-shadow:0 1px 2px rgba(20,30,60,.05);transition:transform .22s cubic-bezier(.2,.7,.2,1),box-shadow .22s,border-color .22s}
+  a.card::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,var(--primary),var(--accent));transform:scaleX(0);transform-origin:left;transition:transform .3s ease}
+  a.card:hover{transform:translateY(-5px);box-shadow:0 16px 34px rgba(20,30,70,.15);border-color:#d4dcf0}
+  a.card:hover::before{transform:scaleX(1)}
+  .ic{width:50px;height:50px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:24px;
+    background:linear-gradient(135deg,var(--primary-l),#dbe3f4);box-shadow:inset 0 0 0 1px rgba(43,60,102,.08);transition:transform .25s ease}
+  a.card:hover .ic{transform:scale(1.08) rotate(-3deg)}
+  a.card h3{font-size:19px;margin:14px 0 4px;color:var(--primary-d)}
+  a.card p{margin:0 0 12px;font-size:13.5px;color:var(--mut);flex:1}
+  .fns{display:flex;flex-wrap:wrap;gap:6px}
+  .fns span{font-size:11px;font-weight:600;color:var(--primary-d);background:var(--primary-l2);border:1px solid #dbe3f4;padding:3px 9px;border-radius:20px}
+  .go{margin-top:14px;font-size:12.5px;font-weight:700;color:var(--accent);letter-spacing:.3px;display:inline-flex;align-items:center;gap:6px}
+  a.card:hover .go{color:var(--primary)}
+  .go .arw{transition:transform .25s ease}
+  a.card:hover .go .arw{transform:translateX(4px)}
+
+  a.card.soon{opacity:.62;pointer-events:none;background:#fbfbfd}
+  .badge{font-size:10px;font-weight:800;background:var(--accent-l);color:#b23a26;padding:2px 8px;border-radius:20px;margin-left:8px;vertical-align:middle;letter-spacing:.4px}
+
+  /* ---------- reveal animation ---------- */
+  .reveal{opacity:0;transform:translateY(22px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1)}
+  .reveal.in{opacity:1;transform:none}
+
+  /* ---------- search ---------- */
+  .searchwrap{position:relative;max-width:720px;margin:-30px auto 10px;z-index:20}
+  .searchbar{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:13px 16px;box-shadow:0 12px 32px rgba(20,30,70,.15);transition:box-shadow .2s,border-color .2s}
+  .searchbar:focus-within{border-color:var(--accent-soft);box-shadow:0 14px 38px rgba(239,107,82,.2)}
+  .searchbar .si{font-size:18px;opacity:.55}
+  .searchbar input{flex:1;border:0;outline:0;font:inherit;font-size:15.5px;background:transparent;color:var(--ink)}
+  .searchbar button{border:0;background:var(--primary-l);color:var(--primary-d);width:26px;height:26px;border-radius:50%;cursor:pointer;font-size:16px;line-height:1;flex:0 0 auto}
+  .searchbar button:hover{background:var(--accent-l);color:#b23a26}
+  .results{position:absolute;left:0;right:0;top:calc(100% + 8px);background:#fff;border:1px solid var(--line);border-radius:16px;box-shadow:0 22px 48px rgba(20,30,70,.2);overflow:hidden;max-height:64vh;overflow-y:auto}
+  .results a{display:flex;align-items:center;gap:12px;padding:11px 15px;text-decoration:none;color:inherit;border-bottom:1px solid var(--primary-l2)}
+  .results a:last-child{border-bottom:0}
+  .results a:hover,.results a.sel{background:var(--primary-l2)}
+  .results .ri{width:36px;height:36px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:18px;background:linear-gradient(135deg,var(--primary-l),#dbe3f4);flex:0 0 auto}
+  .results .rt{font-weight:600;font-size:14px;color:var(--primary-d);line-height:1.25}
+  .results .rc{font-size:11.5px;color:var(--mut)}
+  .results mark{background:var(--accent-l);color:#b23a26;border-radius:3px;padding:0 1px}
+  .results .rmiss{padding:18px 16px;color:var(--mut);font-size:13.5px;text-align:center}
+
+  /* ---------- footer ---------- */
+  .about{margin:38px 0 0;display:flex;gap:16px;align-items:flex-start;background:linear-gradient(135deg,var(--primary-l2),#fff);border:1px solid var(--line);border-radius:16px;padding:20px 22px}
+  .about-badge{flex:0 0 auto;width:52px;height:52px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:26px;background:linear-gradient(135deg,var(--primary-l),#dbe3f4);box-shadow:inset 0 0 0 1px rgba(43,60,102,.08)}
+  .about h3{margin:0 0 6px;font-size:19px;color:var(--primary-d)}
+  .about p{margin:0;font-size:13.5px;color:#44506e;line-height:1.7}
+  .about b{color:var(--primary-d)}
+  .disc{margin:20px 0 0;font-size:12.5px;color:var(--mut);background:#fff;border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:12px;padding:16px 18px;line-height:1.65}
+  .disc b{color:var(--primary-d)}
+  footer{text-align:center;font-size:12.5px;color:var(--mut);padding:26px 20px 40px}
+  footer .brand{font-family:'DM Serif Display',serif;color:var(--primary-d);font-size:16px}
+  @keyframes rise{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+  @keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-9px)}}
+  @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+</style>
+<link rel="stylesheet" href="auth.css">
+<script src="crypto-js.js"></script>
+<script src="auth.js"></script><script src="hsui.js"></script><script src="hstour.js"></script>
+<script src="feedback.js"></script>
+<script src="reminders.js"></script>
+<link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="lite-theme.css">
+<script src="lite-ui.js" defer></script>
+</head>
+<body>
+<style>/* focused views opened from the app: #cat=<id> (a category submenu), #search, #reminders */
+body[data-cat] .hero,body[data-cat] #reminderPanel,body[data-cat] #pinnedBlock,body[data-cat] section.block{display:none!important}
+/* keep a search box on the 4 main category screens; hide it on Games & Team */
+body[data-cat="research"] .searchwrap,body[data-cat="fitness"] .searchwrap,body[data-cat="productivity"] .searchwrap,body[data-cat="teaching"] .searchwrap{display:block!important;margin:4px auto 12px;max-width:100%;padding:0 4px}
+body[data-cat="research"] section[data-cat="research"],body[data-cat="fitness"] section[data-cat="fitness"],body[data-cat="productivity"] section[data-cat="productivity"],body[data-cat="teaching"] section[data-cat="teaching"]{display:block!important}
+body[data-view] .hero,body[data-view] #pinnedBlock,body[data-view] section.block{display:none!important}
+body[data-view="search"] #reminderPanel{display:none!important}
+body[data-view="reminders"] .searchwrap{display:none!important}
+body[data-cat] .wrap,body[data-view] .wrap{padding-top:12px}
+/* focused views: drop the hero-overlap negative margin, keep the search box fully on-screen */
+html,body{overflow-x:hidden}
+body[data-view="search"] .searchwrap{margin:4px auto 12px;max-width:100%;padding:0 4px}
+body[data-view] .reveal,body[data-cat] .reveal{opacity:1!important;transform:none!important}</style>
+<script>try{var _h=(location.hash||'');var _hm=_h.match(/cat=([a-z]+)/);
+if(_hm){document.body.setAttribute('data-cat',_hm[1]);}
+else if(/search/.test(_h)){document.body.setAttribute('data-view','search');window.addEventListener('load',function(){var q=document.getElementById('q');if(q)q.focus();});}
+else if(/reminders/.test(_h)){document.body.setAttribute('data-view','reminders');}
+}catch(e){}</script>
+
+<header class="hero">
+  <div class="inner">
+    <img src="logo_emblem.png" alt="Health Sentinel" onerror="this.style.display='none'">
+    <h1>Health Sentinel</h1>
+    <div class="rule"></div>
+    <p class="tag">Research statistics, fitness tracking and productivity tools in one offline app. Everything runs on your device with no internet needed, and your saved work is protected by your password and encrypted on this device.</p>
+    <div class="stats">
+      <div><b>15+</b><span>Tools</span></div>
+      <div><b>Offline</b><span>Ready</span></div>
+      <div><b>Private</b><span>Encrypted</span></div>
+    </div>
+  </div>
+  <div class="wave"><svg viewBox="0 0 1440 46" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg"><path d="M0,32 C240,64 480,0 720,16 C960,32 1200,64 1440,24 L1440,46 L0,46 Z" fill="#f5f6fb"/></svg></div>
+</header>
+
+<div class="wrap">
+
+  <div class="searchwrap reveal">
+    <div class="searchbar">
+      <span class="si"><i class=ti-search aria-hidden=true></i></span>
+      <input id="q" type="search" placeholder="Search all tools — e.g. sample size, t-test, BMI, calories, Gantt…" autocomplete="off" aria-label="Search tools">
+      <button id="qx" type="button" aria-label="Clear search" hidden>×</button>
+    </div>
+    <div id="res" class="results" role="listbox" hidden></div>
+  </div>
+
+  <div id="reminderPanel"></div>
+
+  <section class="block" data-cat="research">
+    <div class="sec-head reveal"><span class="n">01</span><h2>Research &amp; statistics</h2></div>
+    <p class="sec-sub reveal">Plan a study, calculate sample size, enter and analyse your data, and keep your thesis and papers on track.</p>
+    <div class="grid">
+      <a class="card reveal" href="outbreak_reslab.html#focus=reslab">
+        <div class="ic"><i class=ti-microscope aria-hidden=true></i></div><h3>Research Lab</h3>
+        <p>Biostatistics calculators and study tools that work offline.</p>
+        <div class="fns"><span>Sample size</span><span>Power</span><span>Chi-square · OR · RR</span><span>Diagnostic accuracy (2×2)</span><span>Randomisation &amp; allocation</span><span>Protocol builder</span><span>Chart builder</span></div>
+        <span class="go">Open <span class="arw">→</span></span>
+      </a>
+      <a class="card reveal" href="datalab.html">
+        <div class="ic"><i class=ti-chart-line aria-hidden=true></i></div><h3>Study Data &amp; Analysis</h3>
+        <p>Design a proforma, enter records and analyse them — no SPSS needed.</p>
+        <div class="fns"><span>Variable codebook</span><span>Data entry &amp; checks</span><span>Descriptives &amp; normality</span><span>t-test · ANOVA · chi-square</span><span>Correlation &amp; agreement</span><span>ROC curve</span><span>Reliability (alpha)</span><span>Table 1</span><span>Excel import / export</span></div>
+        <span class="go">Open <span class="arw">→</span></span>
+      </a>
+      <a class="card reveal" href="study_planner.html">
+        <div class="ic"><i class=ti-compass aria-hidden=true></i></div><h3>Study-design Planner</h3>
+        <p>Answer a few questions to pick the right study design and plan its methods.</p>
+        <div class="fns"><span>Design decider</span><span>Cohort · case-control · RCT</span><span>Cross-sectional</span><span>Methods outline</span><span>Links to sample size</span></div>
+        <span class="go">Open <span class="arw">→</span></span>
+      </a>
+      <a class="card reveal" href="thesis.html">
+        <div class="ic"><i class=ti-school aria-hidden=true></i></div><h3>Dissertation Timeline</h3>
+        <p>Track thesis milestones from synopsis to submission.</p>
+        <div class="fns"><span>Milestones</span><span>Target dates</span><span>Progress</span><span>Print timeline</span><span>Send to reminders</span></div>
+        <span class="go">Open <span class="arw">→</span></span>
+      </a>
+      <a class="card reveal" href="publications.html">
+        <div class="ic"><i class=ti-books aria-hidden=true></i></div><h3>Publication Tracker</h3>
+        <p>Keep every manuscript, journal and revision deadline in one place.</p>
+        <div class="fns"><span>Manuscripts</span><span>Submission status</span><span>Revision deadlines</span><span>APC tracking</span><span>DOI · PMID</span><span>CSV export</span></div>
+        <span class="go">Open <span class="arw">→</span></span>
+      </a>
+    </div>
+  </section>
+
+  <section class="block" data-cat="fitness">
+    <div class="sec-head reveal"><span class="n">02</span><h2>Fitness &amp; wellbeing</h2></div>
+    <p class="sec-sub reveal">Everyday body-measurement, nutrition and stress tools for adults.</p>
+    <div class="grid">
+      <a class="card reveal" href="fitness.html">
+        <div class="ic"><i class=ti-ruler-2 aria-hidden=true></i></div><h3>Body Metrics &amp; Wellbeing</h3>
+        <p>Body measurements, daily energy needs and a stress check.</p>
+        <div class="fns"><span>BMI</span><span>Healthy weight range</span><span>Waist-height · waist-hip</span><span>Body Roundness Index</span><span>BMR · daily calories</span><span>Water guide</span><span>Stress (PSS-10)</span></div>
+        <span class="go">Open <span class="arw">→</span></span>
+      </a>
+      <a class="card reveal" href="family_health.html#focus=calorie">
+        <div class="ic"><i class=ti-tools-kitchen-2 aria-hidden=true></i></div><h3>Calorie Tracker</h3>
+        <p>Log meals and activity using an Indian food list.</p>
+        <div class="fns"><span>Food log</span><span>Activity calculator</span><span>Glycaemic index</span><span>Portion sizes</span><span>Fibre &amp; vitamins</span></div>
+        <span class="go">Open <span class="arw">→</span></span>
+      </a>
+    </div>
+  </section>
+
+  <section class="block" data-cat="productivity">
+    <div class="sec-head reveal"><span class="n">03</span><h2>Productivity</h2></div>
+    <p class="sec-sub reveal">Plan projects, solve problems with your team, and keep notes and reminders.</p>
+    <div class="grid">
+      <a class="card reveal" href="project_quality.html#focus=pm">
+        <div class="ic"><i class=ti-chart-bar aria-hidden=true></i></div><h3>Project Management</h3>
+        <p>Plan and track any project.</p>
+        <div class="fns"><span>Task tracker</span><span>Gantt chart</span><span>RACI chart</span><span>PERT · critical path</span></div>
+        <span class="go">Open <span class="arw">→</span></span>
+      </a>
+      <a class="card reveal" href="project_quality.html#focus=quality">
+        <div class="ic"><i class=ti-puzzle aria-hidden=true></i></div><h3>Problem-solving Tools</h3>
+        <p>Structured tools for analysing problems and ideas.</p>
+        <div class="fns"><span>Root cause (5 Whys)</span><span>Fishbone</span><span>SWOT</span><span>Flowchart</span><span>Brainstorm · multi-vote</span><span>SIPOC</span><span>Affinity diagram</span></div>
+        <span class="go">Open <span class="arw">→</span></span>
+      </a>
+      <a class="card reveal" href="roster.html">
+        <div class="ic"><i class=ti-calendar-event aria-hidden=true></i></div><h3>Duty Roster</h3>
+        <p>Fair rotating duty roster for any team, with leave, holidays and a standby.</p>
+        <div class="fns"><span>Weekday &amp; weekend rotations</span><span>Leave &amp; holidays</span><span>Rest day between duties</span><span>Swap duties</span><span>WhatsApp / Excel / Print</span></div>
+        <span class="go">Open <span class="arw">→</span></span>
+      </a>
+      <a class="card reveal" href="notes.html">
+        <div class="ic"><i class=ti-notes aria-hidden=true></i></div><h3>Notes</h3>
+        <p>Quick notes saved only on this device.</p>
+        <div class="fns"><span>Search</span><span>Encrypted in account mode</span></div>
+        <span class="go">Open <span class="arw">→</span></span>
+      </a>
+      <a class="card reveal" href="reminders.html">
+        <div class="ic"><i class=ti-alarm aria-hidden=true></i></div><h3>Reminders</h3>
+        <p>Due-dated reminders with optional WhatsApp messages.</p>
+        <div class="fns"><span>Due list</span><span>Overdue / this week</span><span>WhatsApp reminder</span></div>
+        <span class="go">Open <span class="arw">→</span></span>
+      </a>
+      <a class="card reveal" href="backup.html">
+        <div class="ic"><i class=ti-device-floppy aria-hidden=true></i></div><h3>Backup &amp; Export</h3>
+        <p>Save all your data to a file and restore it on any device.</p>
+        <div class="fns"><span>1-click backup</span><span>Password-protected</span><span>Restore anywhere</span><span>Fully offline</span></div>
+        <span class="go">Open <span class="arw">→</span></span>
+      </a>
+    </div>
+  </section>
+
+  <section class="block" data-cat="teaching">
+    <div class="sec-head reveal"><span class="n">04</span><h2>Teaching</h2></div>
+    <p class="sec-sub reveal">Plan classes, set balanced papers and assess learners — for any subject.</p>
+    <div class="grid">
+      <a class="card reveal" href="lesson.html"><div class="ic"><i class=ti-notebook aria-hidden=true></i></div><h3>Lesson Plan Builder</h3>
+        <p>Plan a class with checkable objectives, methods and a timed flow.</p>
+        <div class="fns"><span>Bloom's verbs</span><span>Timing check</span><span>Print / WhatsApp</span></div><span class="go">Open <span class="arw">→</span></span></a>
+      <a class="card reveal" href="timetable.html"><div class="ic"><i class=ti-calendar aria-hidden=true></i></div><h3>Teaching Schedule</h3>
+        <p>Weekly timetable for each batch, with repeats and teaching hours.</p>
+        <div class="fns"><span>Weekly repeats</span><span>Done / cancelled</span><span>Hours by batch</span></div><span class="go">Open <span class="arw">→</span></span></a>
+      <a class="card reveal" href="blueprint.html"><div class="ic"><i class=ti-table aria-hidden=true></i></div><h3>Question Paper Blueprint</h3>
+        <p>Spread marks fairly across topics and recall, understanding and application.</p>
+        <div class="fns"><span>Topic weightage</span><span>Cognitive levels</span><span>Draft paper</span></div><span class="go">Open <span class="arw">→</span></span></a>
+      <a class="card reveal" href="stations.html"><div class="ic"><i class=ti-checklist aria-hidden=true></i></div><h3>Station Exam (OSPE)</h3>
+        <p>Objective, structured practical exam: checklists, scoring and results.</p>
+        <div class="fns"><span>Critical steps</span><span>Borderline pass mark</span><span>Item analysis</span></div><span class="go">Open <span class="arw">→</span></span></a>
+      <a class="card reveal" href="observe.html"><div class="ic"><i class=ti-eye aria-hidden=true></i></div><h3>Observed Task Assessment</h3>
+        <p>Mini-CEX and DOPS style forms for rating a real task, with feedback.</p>
+        <div class="fns"><span>9- and 6-point scales</span><span>Own forms</span><span>Learner progress</span></div><span class="go">Open <span class="arw">→</span></span></a>
+      <a class="card reveal" href="values.html"><div class="ic"><i class=ti-message aria-hidden=true></i></div><h3>Attitude, Ethics &amp; Communication</h3>
+        <p>Track modules, sessions and learners' reflective writing.</p>
+        <div class="fns"><span>Target hours</span><span>Session log</span><span>Reflection matrix</span></div><span class="go">Open <span class="arw">→</span></span></a>
+    </div>
+  </section>
+
+
+  <div class="about reveal">
+    <div class="about-badge"><i class=ti-microscope aria-hidden=true></i></div>
+    <div>
+      <h3>About the developer</h3>
+      <p><b>Dr. Vishnuprasad R</b> built Health Sentinel to put dependable research-statistics, fitness and productivity tools in one place — free to use, working fully offline, and designed for students, researchers and anyone who wants to keep their work and wellbeing on track.</p>
+    </div>
+  </div>
+
+  <div class="disc reveal">
+    <b>Disclaimer.</b> Health Sentinel provides general fitness, research-statistics and productivity tools for information and educational purposes only. It does not diagnose, treat or monitor any medical condition and is not a substitute for advice from a qualified professional. It is not affiliated with or endorsed by any government entity.
+  </div>
+
+  <div class="fbcta reveal">
+    <div class="fb-ic"><i class=ti-message aria-hidden=true></i></div>
+    <h3>Share your feedback</h3>
+    <p>Found a bug, or have an idea to make Health Sentinel better? It takes just a few seconds — your suggestions shape what we build next.</p>
+    <button type="button" id="hs-fb-open" class="fbcta-btn"><i class=ti-message aria-hidden=true></i> Submit feedback</button>
+    <div class="fbcta-email">Prefer email? Write to <a href="mailto:healthsentinelapp@gmail.com?subject=Health%20Sentinel%20feedback">healthsentinelapp@gmail.com</a></div>
+  </div>
+</div>
+
+<style>
+  .fbcta{max-width:900px;margin:18px auto 0;background:linear-gradient(135deg,#e0f2f1,#f2faf8);border:1px solid #cde5df;border-radius:18px;padding:24px 22px;text-align:center}
+  .fbcta .fb-ic{font-size:30px;line-height:1}
+  .fbcta h3{margin:6px 0 4px;font-size:20px;color:#00695C}
+  .fbcta p{margin:0 auto 16px;font-size:14px;color:#12312b;line-height:1.55;max-width:560px}
+  .fbcta-btn{background:linear-gradient(135deg,#00695C,#004D40);color:#fff;border:none;border-radius:12px;padding:14px 30px;font-size:16px;font-weight:800;cursor:pointer;box-shadow:0 6px 18px rgba(0,105,92,.28)}
+  .fbcta-btn:hover{filter:brightness(1.06)}
+  .fbcta-email{margin-top:14px;font-size:12px;color:#5f7b74}
+  .fbcta-email a{color:#00695C;font-weight:700;text-decoration:none;border-bottom:1px solid rgba(0,105,92,.35)}
+  .fbcta-email a:hover{border-bottom-color:#00695C}
+</style>
+
+<footer>
+  <div class="brand">Health Sentinel</div>
+  © <span id="yr"></span> · Made for students, researchers &amp; everyday fitness.
+</footer>
+
+<script>
+  document.getElementById('yr').textContent = new Date().getFullYear();
+  var els = document.querySelectorAll('.reveal');
+  if ('IntersectionObserver' in window) {
+    var io = new IntersectionObserver(function(entries){
+      entries.forEach(function(e, i){
+        if (e.isIntersecting){ e.target.style.transitionDelay = (Math.min(i,6)*60)+'ms'; e.target.classList.add('in'); io.unobserve(e.target); }
+      });
+    }, { threshold: .12 });
+    els.forEach(function(el){ io.observe(el); });
+  } else { els.forEach(function(el){ el.classList.add('in'); }); }
+  if ('serviceWorker' in navigator) { navigator.serviceWorker.register('sw.js').catch(function(){}); }
+
+  /* ---------- site-wide search ---------- */
+  var IDX = [
+    {t:"Research Lab", c:"Research", i:"🔬", u:"outbreak_reslab.html#focus=reslab", k:"research biostatistics statistics sample size power chi square odds ratio relative risk diagnostic accuracy sensitivity specificity ppv npv protocol builder chart builder"},
+    {t:"Randomisation & Allocation", c:"Research", i:"🎲", u:"outbreak_reslab.html#focus=reslab", k:"randomisation randomization random number allocation concealment block sealed envelope trial rct"},
+    {t:"Study Data & Analysis", c:"Research", i:"📈", u:"datalab.html", k:"data entry dataset variables codebook dissertation thesis spss excel csv analysis statistics descriptive mean sd median frequency crosstab t test anova chi square correlation regression roc kappa bland altman cronbach alpha table 1"},
+    {t:"Study-design Planner", c:"Research", i:"🧭", u:"study_planner.html", k:"research study design cohort case control cross sectional rct randomised trial diagnostic qualitative ecological protocol methodology"},
+    {t:"Dissertation Timeline", c:"Research", i:"🎓", u:"thesis.html", k:"dissertation thesis postgraduate timeline milestone synopsis submission guide reminder"},
+    {t:"Publication Tracker", c:"Research", i:"📚", u:"publications.html", k:"publication manuscript paper journal submitted review revision deadline reviewer apc doi pubmed pmid citation"},
+    {t:"Body Metrics & Wellbeing", c:"Fitness", i:"📏", u:"fitness.html", k:"bmi body mass index weight height waist hip whr whtr bri body fat bmr calories tdee water protein stress pss"},
+    {t:"Calorie Tracker", c:"Fitness", i:"🍽️", u:"family_health.html#focus=calorie", k:"calorie food log diet nutrition indian foods activity exercise glycaemic index portion fibre vitamins"},
+    {t:"Project Management", c:"Productivity", i:"📊", u:"project_quality.html#focus=pm", k:"project task gantt raci pert critical path schedule milestone timeline"},
+    {t:"Problem-solving Tools", c:"Productivity", i:"🧩", u:"project_quality.html#focus=quality", k:"root cause analysis 5 whys fishbone ishikawa swot flowchart brainstorm multivoting sipoc affinity tree"},
+    {t:"Notes", c:"Productivity", i:"🗒️", u:"notes.html", k:"notes text memo write save"},
+    {t:"Reminders", c:"Productivity", i:"⏰", u:"reminders.html", k:"reminder due date whatsapp overdue upcoming"},
+    {t:"Backup & Export", c:"Productivity", i:"💾", u:"backup.html", k:"backup export import restore encrypted file usb transfer device"},
+    {t:"Statistics Calculators", c:"Research", i:"🧮", u:"stats_calc.html", k:"confidence interval ci proportion mean wilson effect size cohen d hedges g nnt number needed to treat risk difference relative risk cronbach alpha reliability internal consistency"},
+    {t:"Questionnaire Builder", c:"Research", i:"📝", u:"survey.html", k:"questionnaire survey form questions responses collect offline likert rating scale multiple choice csv export data lab"},
+    {t:"Manuscript Helper", c:"Research", i:"📄", u:"manuscript.html", k:"manuscript paper writing imrad abstract introduction methods results discussion word count limit reporting checklist strobe consort prisma stard care srqr equator"},
+    {t:"Focus Timer", c:"Productivity", i:"⏱️", u:"focus.html", k:"focus timer pomodoro study session break concentration productivity streak"},
+    {t:"Lesson Plan Builder", c:"Teaching", i:"📝", u:"lesson.html", k:"lesson plan objectives bloom taxonomy teaching methods class plan session plan"},
+    {t:"Teaching Schedule", c:"Teaching", i:"🗓️", u:"timetable.html", k:"teaching schedule timetable classes lectures weekly batch hours planner"},
+    {t:"Question Paper Blueprint", c:"Teaching", i:"🧮", u:"blueprint.html", k:"question paper blueprint exam weightage marks cognitive level table of specifications"},
+    {t:"Station Exam (OSPE)", c:"Teaching", i:"✅", u:"stations.html", k:"ospe osce station exam practical checklist objective structured assessment"},
+    {t:"Observed Task Assessment", c:"Teaching", i:"👁️", u:"observe.html", k:"mini-cex dops direct observation workplace based assessment rating feedback"},
+    {t:"Attitude, Ethics & Communication", c:"Teaching", i:"💬", u:"values.html", k:"aetcom attitude ethics communication professionalism reflection module"},
+    {t:"Duty Roster", c:"Productivity", i:"📅", u:"roster.html", k:"duty roster rota shift schedule night duty weekend holiday leave rotation standby swap team staff"},
+    {t:"Meeting Minutes", c:"Productivity", i:"👥", u:"minutes.html", k:"meeting minutes agenda attendees decisions action items owner due date whatsapp share"},
+    {t:"CV Builder", c:"Productivity", i:"🪪", u:"cv.html", k:"cv curriculum vitae resume biodata academic profile publications education experience print pdf"},
+    {t:"About", c:"Help", i:"ℹ️", u:"about.html", k:"about version privacy disclaimer contact developer"}
+  ];
+  var qEl=document.getElementById('q'), resEl=document.getElementById('res'), xEl=document.getElementById('qx'), sel=-1, cur=[];
+  function esc(s){return s.replace(/[&<>]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;'}[c];});}
+  function hl(t,terms){var o=esc(t);terms.forEach(function(w){if(w.length<2)return;o=o.replace(new RegExp('('+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+')','ig'),'<mark>$1</mark>');});return o;}
+  function search(q){
+    q=q.trim().toLowerCase(); if(!q) return [];
+    var terms=q.split(/\s+/);
+    return IDX.map(function(it){
+      var hay=(it.t+' '+it.c+' '+it.k).toLowerCase(), sc=0;
+      terms.forEach(function(w){
+        if(it.t.toLowerCase().indexOf(w)===0) sc+=6;
+        else if(it.t.toLowerCase().indexOf(w)>-1) sc+=4;
+        else if(hay.indexOf(w)>-1) sc+=2;
+        else sc-=10;
+      });
+      return {it:it,sc:sc};
+    }).filter(function(r){return r.sc>0;}).sort(function(a,b){return b.sc-a.sc;}).map(function(r){return r.it;});
+  }
+  function render(q){
+    cur=search(q); sel=-1;
+    if(!q.trim()){resEl.hidden=true;xEl.hidden=true;return;}
+    xEl.hidden=false;
+    var terms=q.trim().toLowerCase().split(/\s+/);
+    if(!cur.length){resEl.innerHTML='<div class="rmiss">No matches for “'+esc(q)+'”. Try a tool name, score, or keyword.</div>';resEl.hidden=false;return;}
+    resEl.innerHTML=cur.slice(0,10).map(function(it,i){
+      return '<a role="option" href="'+it.u+'" data-i="'+i+'"><span class="ri">'+it.i+'</span>'
+        +'<span><span class="rt">'+hl(it.t,terms)+'</span><br><span class="rc">'+esc(it.c)+'</span></span></a>';
+    }).join('');
+    resEl.hidden=false;
+  }
+  function move(d){
+    var items=resEl.querySelectorAll('a'); if(!items.length)return;
+    if(sel>-1)items[sel].classList.remove('sel');
+    sel=(sel+d+items.length)%items.length; items[sel].classList.add('sel');
+    items[sel].scrollIntoView({block:'nearest'});
+  }
+  qEl.addEventListener('input',function(){render(this.value);});
+  qEl.addEventListener('keydown',function(e){
+    if(e.key==='ArrowDown'){e.preventDefault();move(1);}
+    else if(e.key==='ArrowUp'){e.preventDefault();move(-1);}
+    else if(e.key==='Enter'){var items=resEl.querySelectorAll('a');if(items.length){e.preventDefault();(items[sel>-1?sel:0]).click();}}
+    else if(e.key==='Escape'){qEl.value='';render('');qEl.blur();}
+  });
+  xEl.addEventListener('click',function(){qEl.value='';render('');qEl.focus();});
+  document.addEventListener('click',function(e){if(!e.target.closest('.searchwrap')){resEl.hidden=true;}});
+  qEl.addEventListener('focus',function(){if(this.value.trim())render(this.value);});
+</script>
+<script>
+/* ---------- Reminders / class-due panel ---------- */
+(function(){
+  if(!window.HSReminders)return;
+  var host=document.getElementById('reminderPanel');
+  if(host)HSReminders.renderPanel(host);
+  HSReminders.initNotify();
+})();
+/* ---------- Pin cards to top ---------- */
+(function(){
+  var KEY='hs_pinned_v1';
+  function read(){try{return JSON.parse(localStorage.getItem(KEY)||'[]')||[];}catch(e){return[];}}
+  function write(a){try{localStorage.setItem(KEY,JSON.stringify(a));}catch(e){}}
+  function cssEsc(s){return s.replace(/"/g,'\\"');}
+  var pins=read();
+  var css='.card{position:relative}'
+    +'.pinstar{position:absolute;top:8px;right:8px;z-index:6;width:30px;height:30px;border-radius:50%;border:1px solid rgba(0,0,0,.12);background:rgba(255,255,255,.92);color:#c4c4c4;font-size:15px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding:0;box-shadow:0 1px 4px rgba(0,0,0,.08);transition:transform .1s,color .1s}'
+    +'.pinstar:hover{transform:scale(1.14);color:#e0a400}'
+    +'.pinstar.on{color:#f4b400;border-color:#f4b400;background:#fffbe9}'
+    +'#pinnedBlock .sec-head .n{color:#f4b400}'
+    +'#pinnedBlock .empty{color:#7a8a86;font-size:14px;padding:2px 2px 6px}';
+  var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
+
+  function isPinned(h){return pins.indexOf(h)>=0;}
+  function toggle(h){var i=pins.indexOf(h);if(i>=0)pins.splice(i,1);else pins.push(h);write(pins);renderPinned();syncStars();}
+  function addStar(card){
+    if(card.querySelector('.pinstar'))return;
+    var href=card.getAttribute('href');if(!href)return;
+    var b=document.createElement('button');b.type='button';b.className='pinstar';b.title='Pin to top';b.innerHTML='★';
+    b.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();toggle(href);});
+    card.appendChild(b);
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('section.block .card'),addStar);
+
+  function syncStars(){Array.prototype.forEach.call(document.querySelectorAll('.pinstar'),function(b){var card=b.parentNode;var href=card.getAttribute('href');var on=isPinned(href);b.classList.toggle('on',on);b.title=on?'Unpin':'Pin to top';});}
+
+  var sec=document.createElement('section');sec.className='block';sec.id='pinnedBlock';
+  sec.innerHTML='<div class="sec-head"><span class="n">★</span><h2>Pinned</h2></div><div class="grid" id="pinnedGrid"></div>';
+  var firstBlock=document.querySelector('section.block');
+  if(firstBlock)firstBlock.parentNode.insertBefore(sec,firstBlock);
+
+  function renderPinned(){
+    var grid=document.getElementById('pinnedGrid');if(!grid)return;grid.innerHTML='';
+    // drop stale hrefs (tools that no longer exist)
+    var valid=pins.filter(function(h){return document.querySelector('section.block:not(#pinnedBlock) .card[href="'+cssEsc(h)+'"]');});
+    if(valid.length!==pins.length){pins=valid;write(pins);}
+    if(!pins.length){sec.style.display='none';return;}
+    sec.style.display='';
+    pins.forEach(function(href){
+      var orig=document.querySelector('section.block:not(#pinnedBlock) .card[href="'+cssEsc(href)+'"]');
+      if(!orig)return;
+      var clone=orig.cloneNode(true);clone.classList.remove('reveal');
+      var s=clone.querySelector('.pinstar');
+      if(s){var ns=s.cloneNode(true);s.parentNode.replaceChild(ns,s);ns.addEventListener('click',function(e){e.preventDefault();e.stopPropagation();toggle(href);});}
+      grid.appendChild(clone);
+    });
+    syncStars();
+  }
+  renderPinned();syncStars();
+})();
+</script>
+<script>
+if(window.HSTour)HSTour.first([
+ {icon:'👋',t:'Welcome to Health Sentinel',d:'Everything here works offline. Nothing you type leaves this device unless you choose to share it.'},
+ {icon:'🔎',t:'Find anything quickly',d:'Use the search box at the top. Type what you want — for example “sample size”, “BMI” or “Gantt”.'},
+ {icon:'📌',t:'Keep your favourites on top',d:'Tap the pin on any card and it moves to the top of this page, so your everyday tools are always first.'},
+ {icon:'❓',t:'Help is always there',d:'Inside each tool, look for the “Show me how” button at the bottom right if you get stuck.'}
+],'main','Welcome');
+</script>
+</body>
+</html>

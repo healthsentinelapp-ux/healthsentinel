@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Health Sentinel">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="ios.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Lesson Plan Builder — Health Sentinel</title>
+<link rel="stylesheet" href="lite.css">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="auth.css">
+<style>
+  label{display:block;font-size:12.5px;font-weight:700;color:var(--mut);margin:10px 0 4px}
+  input[type=text],input[type=date],input[type=number],input[type=time],select,textarea{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font-size:15px;font-family:inherit;background:var(--field);color:var(--ink);min-height:44px}
+  textarea{min-height:80px}
+  .g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.g2>*{min-width:0}
+  .g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.g3>*{min-width:0}
+  .crumb{font-size:12.5px;color:var(--mut);margin-top:12px}.crumb a{color:var(--teal);font-weight:700;cursor:pointer}
+  .chips{display:flex;flex-wrap:wrap;gap:6px}
+  .chip{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 12px;font-size:13px;font-weight:700;cursor:pointer;font-family:inherit}
+  .chip.on{background:var(--teal);border-color:var(--teal);color:#fff}
+  .obj,.step{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px;background:var(--surface)}
+  .obj .row,.step .row{display:grid;grid-template-columns:minmax(0,1fr) 40px;gap:8px;align-items:start}
+  .lvl{font-size:11px;font-weight:800;border-radius:6px;padding:2px 7px;background:var(--teal-l);color:var(--accent-ink);display:inline-block;margin-bottom:6px}
+  .xbtn{border:none;background:#fdecec;color:var(--red);border-radius:9px;height:40px;width:40px;font-weight:800;cursor:pointer}
+  .verbs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .verbs button{border:none;background:var(--teal-l2);color:var(--teal-d);border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;font-family:inherit}
+  .timebar{height:10px;border-radius:6px;background:var(--teal-l);overflow:hidden;margin-top:8px}
+  .timebar i{display:block;height:100%;background:var(--teal)}
+  .timebar.over i{background:var(--red)}
+  .tnote{font-size:12.5px;margin-top:6px;color:var(--mut)}
+  .tnote.over{color:var(--red);font-weight:700}
+  #printArea{display:none}
+  @media print{#app,.appbar{display:none!important}#printArea{display:block;font-size:12.5px;color:#000}
+    #printArea table{border-collapse:collapse;width:100%;margin-top:6px}#printArea th,#printArea td{border:1px solid #999;padding:4px 6px;text-align:left;vertical-align:top}
+    #printArea h2{margin:0 0 2px}#printArea h4{margin:12px 0 4px}}
+</style>
+<script src="crypto-js.js"></script>
+<script src="auth.js"></script>
+<script src="lite.js"></script>
+<script src="hsui.js"></script>
+<link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="lite-theme.css">
+<script src="lite-ui.js" defer></script>
+</head>
+<body>
+<div class="appbar"><a class="back" href="index.html">←</a><h1>Lesson Plan Builder</h1></div>
+<div class="wrap" id="app"></div>
+<div id="printArea"></div>
+<script>
+(function () {
+  'use strict';
+  var $ = HSL.$, esc = HSL.esc, KEY = 'hs_lessons_v1';
+  var DB = HSL.load(KEY, { items: [] }), cur = null;
+  /* Bloom's levels with verbs that can be measured, so objectives are checkable. */
+  var BLOOM = [
+    ['Remember', ['list', 'define', 'name', 'recall', 'state', 'identify']],
+    ['Understand', ['explain', 'describe', 'summarise', 'classify', 'compare', 'interpret']],
+    ['Apply', ['use', 'calculate', 'demonstrate', 'solve', 'carry out', 'prepare']],
+    ['Analyse', ['analyse', 'differentiate', 'examine', 'organise', 'relate', 'break down']],
+    ['Evaluate', ['evaluate', 'judge', 'justify', 'critique', 'defend', 'appraise']],
+    ['Create', ['design', 'plan', 'construct', 'develop', 'formulate', 'propose']]
+  ];
+  var METHODS = ['Lecture', 'Discussion', 'Demonstration', 'Small group work', 'Case / problem based', 'Flipped class', 'Role play', 'Quiz', 'Practical / hands-on', 'Field visit', 'Seminar', 'Self-directed learning'];
+  var DOMAINS = ['Knowledge', 'Skill', 'Attitude'];
+  /* A sensible default flow that teachers can edit. */
+  function defaultSteps(mins) {
+    var t = Math.max(20, +mins || 60);
+    return [
+      { phase: 'Introduction / hook', min: Math.round(t * 0.1), act: 'Link to previous class; pose a question or short scenario' },
+      { phase: 'Main teaching', min: Math.round(t * 0.45), act: '' },
+      { phase: 'Learner activity', min: Math.round(t * 0.25), act: '' },
+      { phase: 'Summary', min: Math.round(t * 0.1), act: 'Recap key points against the objectives' },
+      { phase: 'Check learning', min: t - Math.round(t * 0.1) * 2 - Math.round(t * 0.45) - Math.round(t * 0.25), act: 'Two or three quick questions' }
+    ];
+  }
+  function save() { HSL.save(KEY, DB); }
+  function get(id) { return DB.items.filter(function (x) { return x.id === id; })[0]; }
+  function go(id) { cur = id; render(); window.scrollTo(0, 0); }
+
+  function render() { var m = cur ? get(cur) : null; $('app').innerHTML = m ? editor(m) : list(); bind(m); }
+  function list() {
+    var h = '<div class="sec"><h3>Lesson plans<button class="btn sm" id="newL">+ New</button></h3>';
+    if (!DB.items.length) return h + '<div class="empty">Plan a class step by step: objectives that can be checked, teaching methods, a timed sequence and how you will assess learning. Print it or share it on WhatsApp.</div></div>';
+    h += '<input type="text" id="q" placeholder="Search by topic, course or batch" style="margin-bottom:8px"><div class="list" id="ll">';
+    h += rows('') + '</div></div>';
+    return h;
+  }
+  function rows(q) {
+    q = (q || '').toLowerCase();
+    return DB.items.slice().sort(function (a, b) { return (b.date || '').localeCompare(a.date || '') || b.updated - a.updated; })
+      .filter(function (m) { return !q || [m.topic, m.course, m.batch].join(' ').toLowerCase().indexOf(q) >= 0; })
+      .map(function (m) {
+        return '<div class="item" onclick="LP.go(\'' + m.id + '\')"><div class="t">' + esc(m.topic || 'Untitled lesson') + '</div><div class="s">' +
+          esc([m.course, m.batch, HSL.fmtDate(m.date), m.duration ? m.duration + ' min' : ''].filter(Boolean).join(' · ')) +
+          ' · ' + (m.objectives || []).length + ' objective(s)</div></div>';
+      }).join('') || '<div class="empty">No match.</div>';
+  }
+  function total(m) { return (m.steps || []).reduce(function (a, s) { return a + (+s.min || 0); }, 0); }
+  function editor(m) {
+    var h = '<div class="crumb"><a onclick="LP.go(null)">All lesson plans</a> › ' + esc(m.topic || 'Untitled') + '</div>';
+    h += '<div class="sec"><h3>About the class</h3>' +
+      '<label>Topic</label><input type="text" class="fx" data-k="topic" value="' + esc(m.topic || '') + '" placeholder="e.g. Measures of central tendency">' +
+      '<div class="g2"><div><label>Course / subject</label><input type="text" data-novoice class="fx" data-k="course" value="' + esc(m.course || '') + '" placeholder="e.g. Biostatistics"></div>' +
+      '<div><label>Batch / class</label><input type="text" data-novoice class="fx" data-k="batch" value="' + esc(m.batch || '') + '" placeholder="e.g. Year 2, Group A"></div></div>' +
+      '<div class="g3"><div><label>Date</label><input type="date" class="fx" data-k="date" value="' + esc(m.date || '') + '"></div>' +
+      '<div><label>Time</label><input type="time" class="fx" data-k="time" value="' + esc(m.time || '') + '"></div>' +
+      '<div><label>Minutes</label><input type="number" min="5" max="480" class="fx" data-k="duration" value="' + esc(m.duration || '') + '"></div></div>' +
+      '<div class="g2"><div><label>Number of learners</label><input type="number" min="1" class="fx" data-k="learners" value="' + esc(m.learners || '') + '"></div>' +
+      '<div><label>Venue</label><input type="text" data-novoice class="fx" data-k="venue" value="' + esc(m.venue || '') + '" placeholder="e.g. Room 3"></div></div>' +
+      '<label>What learners should already know</label><textarea class="fx" data-k="prior" placeholder="Prerequisites">' + esc(m.prior || '') + '</textarea></div>';
+
+    h += '<div class="sec"><h3>Learning objectives<button class="btn sm ghost" id="addO">+ Add</button></h3>' +
+      '<div class="note" style="margin-top:0">Start each with a verb you can observe. Pick a level, then tap a verb to begin.</div>';
+    (m.objectives || []).forEach(function (o, i) {
+      h += '<div class="obj" data-i="' + i + '"><span class="lvl">' + esc(o.level || 'Understand') + ' · ' + esc(o.domain || 'Knowledge') + '</span>' +
+        '<div class="row"><textarea class="ox" data-k="text" style="min-height:60px" placeholder="By the end of the class, learners will be able to …">' + esc(o.text || '') + '</textarea>' +
+        '<button class="xbtn odel" title="Remove">✕</button></div>' +
+        '<div class="g2" style="margin-top:6px"><select class="ox" data-k="level">' + BLOOM.map(function (b) { return '<option' + (o.level === b[0] ? ' selected' : '') + '>' + b[0] + '</option>'; }).join('') + '</select>' +
+        '<select class="ox" data-k="domain">' + DOMAINS.map(function (d) { return '<option' + (o.domain === d ? ' selected' : '') + '>' + d + '</option>'; }).join('') + '</select></div>' +
+        '<div class="verbs">' + (BLOOM.filter(function (b) { return b[0] === (o.level || 'Understand'); })[0] || BLOOM[1])[1].map(function (v) {
+          return '<button type="button" class="vb" data-v="' + v + '">' + v + '</button>'; }).join('') + '</div></div>';
+    });
+    if (!(m.objectives || []).length) h += '<div class="empty">No objectives yet. Two to four is usually right for one class.</div>';
+    h += '</div>';
+
+    h += '<div class="sec"><h3>Teaching methods</h3><div class="chips">' + METHODS.map(function (x) {
+      return '<button type="button" class="chip mth' + ((m.methods || []).indexOf(x) >= 0 ? ' on' : '') + '">' + x + '</button>'; }).join('') + '</div>' +
+      '<label>Teaching aids and resources</label><textarea class="fx" data-k="resources" placeholder="Slides, handout, board, videos, datasets…">' + esc(m.resources || '') + '</textarea></div>';
+
+    var t = total(m), d = +m.duration || 0, over = d && t > d;
+    h += '<div class="sec"><h3>Lesson flow<span style="display:flex;gap:6px"><button class="btn sm ghost" id="fillS">Suggest</button><button class="btn sm" id="addS">+ Step</button></span></h3>';
+    (m.steps || []).forEach(function (s, i) {
+      h += '<div class="step" data-i="' + i + '"><div class="row"><input type="text" data-novoice class="sx" data-k="phase" value="' + esc(s.phase || '') + '" placeholder="Phase, e.g. Main teaching">' +
+        '<button class="xbtn sdel" title="Remove">✕</button></div>' +
+        '<div class="g2" style="grid-template-columns:110px minmax(0,1fr);margin-top:6px"><input type="number" min="0" class="sx" data-k="min" value="' + esc(s.min || '') + '" placeholder="Minutes">' +
+        '<input type="text" data-novoice class="sx" data-k="who" value="' + esc(s.who || '') + '" placeholder="Teacher does / learners do"></div>' +
+        '<textarea class="sx" data-k="act" style="min-height:60px;margin-top:6px" placeholder="Activity details">' + esc(s.act || '') + '</textarea></div>';
+    });
+    if (!(m.steps || []).length) h += '<div class="empty">Tap <b>Suggest</b> for a standard flow that fits your class time, then edit it.</div>';
+    h += '<div class="timebar' + (over ? ' over' : '') + '"><i style="width:' + (d ? Math.min(100, t * 100 / d) : 0) + '%"></i></div>' +
+      '<div class="tnote' + (over ? ' over' : '') + '" id="tnote">' + (d ? t + ' of ' + d + ' minutes planned' + (over ? ' — ' + (t - d) + ' min over' : (d - t ? ' — ' + (d - t) + ' min free' : ' — exactly on time')) : t + ' minutes planned. Enter the class length above to check the timing.') + '</div></div>';
+
+    h += '<div class="sec"><h3>Assessment and follow-up</h3>' +
+      '<label>How you will check that objectives were met</label><textarea class="fx" data-k="assess" placeholder="e.g. 5 MCQs at the end, observe the group task, exit ticket">' + esc(m.assess || '') + '</textarea>' +
+      '<label>Homework / self-study</label><textarea class="fx" data-k="homework">' + esc(m.homework || '') + '</textarea>' +
+      '<label>Reflection after the class (what worked, what to change)</label><textarea class="fx" data-k="reflection">' + esc(m.reflection || '') + '</textarea></div>';
+
+    h += '<div class="sec"><h3>Share and save</h3><div class="actions" style="margin-top:0">' +
+      '<button class="btn" id="pr"><i class=ti-printer aria-hidden=true></i> Print / PDF</button>' +
+      '<button class="btn ghost" id="cp"><i class=ti-copy aria-hidden=true></i> Copy as text</button>' +
+      '<button class="btn ghost" id="wa"><i class=ti-brand-whatsapp aria-hidden=true></i> WhatsApp</button>' +
+      '<button class="btn ghost" id="dup"><i class=ti-files aria-hidden=true></i> Duplicate</button>' +
+      '<button class="btn ghost" id="rem"><i class=ti-alarm aria-hidden=true></i> Add to Reminders</button>' +
+      '<button class="btn dang" id="del"><i class=ti-trash aria-hidden=true></i> Delete</button></div></div>';
+    return h;
+  }
+  function asText(m) {
+    var o = [('LESSON PLAN: ' + (m.topic || 'Untitled')).toUpperCase()];
+    var meta = [m.course, m.batch, HSL.fmtDate(m.date), m.time, m.duration ? m.duration + ' min' : '', m.venue].filter(Boolean).join(' · ');
+    if (meta) o.push(meta);
+    if (m.learners) o.push('Learners: ' + m.learners);
+    if ((m.prior || '').trim()) { o.push(''); o.push('Prerequisites: ' + m.prior.trim()); }
+    var ob = (m.objectives || []).filter(function (x) { return (x.text || '').trim(); });
+    if (ob.length) { o.push(''); o.push('Objectives — by the end, learners will be able to:'); ob.forEach(function (x, i) { o.push((i + 1) + '. ' + x.text.trim() + ' [' + (x.level || '') + ', ' + (x.domain || '') + ']'); }); }
+    if ((m.methods || []).length) { o.push(''); o.push('Methods: ' + m.methods.join(', ')); }
+    if ((m.resources || '').trim()) o.push('Resources: ' + m.resources.trim());
+    if ((m.steps || []).length) { o.push(''); o.push('Lesson flow (' + total(m) + ' min):'); m.steps.forEach(function (s) { o.push('• ' + (s.phase || 'Step') + (s.min ? ' (' + s.min + ' min)' : '') + (s.who ? ' — ' + s.who : '') + (s.act ? ': ' + s.act : '')); }); }
+    if ((m.assess || '').trim()) { o.push(''); o.push('Assessment: ' + m.assess.trim()); }
+    if ((m.homework || '').trim()) o.push('Homework: ' + m.homework.trim());
+    return o.join('\n');
+  }
+  function printIt(m) {
+    var ob = (m.objectives || []).filter(function (x) { return (x.text || '').trim(); });
+    $('printArea').innerHTML = '<h2>Lesson plan: ' + esc(m.topic || 'Untitled') + '</h2>' +
+      '<div>' + esc([m.course, m.batch, HSL.fmtDate(m.date), m.time, m.duration ? m.duration + ' min' : '', m.venue, m.learners ? m.learners + ' learners' : ''].filter(Boolean).join(' · ')) + '</div>' +
+      (m.prior ? '<h4>Prerequisites</h4><div>' + esc(m.prior) + '</div>' : '') +
+      (ob.length ? '<h4>Learning objectives</h4><table><tr><th>#</th><th>Learners will be able to</th><th>Level</th><th>Domain</th></tr>' +
+        ob.map(function (x, i) { return '<tr><td>' + (i + 1) + '</td><td>' + esc(x.text) + '</td><td>' + esc(x.level || '') + '</td><td>' + esc(x.domain || '') + '</td></tr>'; }).join('') + '</table>' : '') +
+      ((m.methods || []).length ? '<h4>Teaching methods</h4><div>' + esc(m.methods.join(', ')) + '</div>' : '') +
+      (m.resources ? '<h4>Resources</h4><div>' + esc(m.resources) + '</div>' : '') +
+      ((m.steps || []).length ? '<h4>Lesson flow (' + total(m) + ' min)</h4><table><tr><th>Phase</th><th>Min</th><th>Who</th><th>Activity</th></tr>' +
+        m.steps.map(function (s) { return '<tr><td>' + esc(s.phase || '') + '</td><td>' + esc(s.min || '') + '</td><td>' + esc(s.who || '') + '</td><td>' + esc(s.act || '') + '</td></tr>'; }).join('') + '</table>' : '') +
+      (m.assess ? '<h4>Assessment</h4><div>' + esc(m.assess) + '</div>' : '') +
+      (m.homework ? '<h4>Homework / self-study</h4><div>' + esc(m.homework) + '</div>' : '') +
+      (m.reflection ? '<h4>Reflection</h4><div>' + esc(m.reflection) + '</div>' : '');
+    setTimeout(function () { window.print(); }, 100);
+  }
+  function bind(m) {
+    if (!m) {
+      $('newL').onclick = function () {
+        var n = { id: HSL.uid(), date: HSL.today(), duration: 60, objectives: [{ text: '', level: 'Understand', domain: 'Knowledge' }], methods: [], steps: [], created: Date.now(), updated: Date.now() };
+        DB.items.push(n); save(); go(n.id);
+      };
+      if ($('q')) $('q').addEventListener('input', function () { $('ll').innerHTML = rows(this.value); });
+      return;
+    }
+    function touch() { m.updated = Date.now(); clearTimeout(window.__lt); window.__lt = setTimeout(save, 400); }
+    Array.prototype.forEach.call(document.querySelectorAll('.fx'), function (el) {
+      el.addEventListener('input', function () {
+        m[el.getAttribute('data-k')] = el.value; touch();
+        if (el.getAttribute('data-k') === 'duration') updTime();
+      });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.obj'), function (el) {
+      var o = m.objectives[+el.getAttribute('data-i')];
+      Array.prototype.forEach.call(el.querySelectorAll('.ox'), function (x) {
+        x.addEventListener(x.tagName === 'SELECT' ? 'change' : 'input', function () {
+          o[x.getAttribute('data-k')] = x.value; touch(); if (x.tagName === 'SELECT') { save(); render(); }
+        });
+      });
+      Array.prototype.forEach.call(el.querySelectorAll('.vb'), function (b) {
+        b.onclick = function () {
+          var ta = el.querySelector('textarea'), v = b.getAttribute('data-v');
+          var cap = v.charAt(0).toUpperCase() + v.slice(1);
+          ta.value = (ta.value.trim() ? ta.value.trim() + ' ' : '') + cap + ' '; o.text = ta.value; touch(); ta.focus();
+        };
+      });
+      el.querySelector('.odel').onclick = function () {
+        var i = +el.getAttribute('data-i'), gone = m.objectives.splice(i, 1)[0]; save(); render();
+        HSL.undo('Objective removed', function () { m.objectives.splice(i, 0, gone); save(); render(); });
+      };
+    });
+    $('addO').onclick = function () { m.objectives = m.objectives || []; m.objectives.push({ text: '', level: 'Understand', domain: 'Knowledge' }); save(); render(); };
+    Array.prototype.forEach.call(document.querySelectorAll('.mth'), function (b) {
+      b.onclick = function () {
+        m.methods = m.methods || []; var x = b.textContent, at = m.methods.indexOf(x);
+        if (at >= 0) m.methods.splice(at, 1); else m.methods.push(x);
+        b.classList.toggle('on', at < 0); touch();
+      };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.step'), function (el) {
+      var s = m.steps[+el.getAttribute('data-i')];
+      Array.prototype.forEach.call(el.querySelectorAll('.sx'), function (x) {
+        x.addEventListener('input', function () { s[x.getAttribute('data-k')] = x.value; touch(); if (x.getAttribute('data-k') === 'min') updTime(); });
+      });
+      el.querySelector('.sdel').onclick = function () {
+        var i = +el.getAttribute('data-i'), gone = m.steps.splice(i, 1)[0]; save(); render();
+        HSL.undo('Step removed', function () { m.steps.splice(i, 0, gone); save(); render(); });
+      };
+    });
+    function updTime() {
+      var t = total(m), d = +m.duration || 0, over = d && t > d, bar = document.querySelector('.timebar');
+      bar.classList.toggle('over', !!over); bar.firstChild.style.width = (d ? Math.min(100, t * 100 / d) : 0) + '%';
+      var n = $('tnote'); n.className = 'tnote' + (over ? ' over' : '');
+      n.textContent = d ? t + ' of ' + d + ' minutes planned' + (over ? ' — ' + (t - d) + ' min over' : (d - t ? ' — ' + (d - t) + ' min free' : ' — exactly on time')) : t + ' minutes planned.';
+    }
+    $('addS').onclick = function () { m.steps = m.steps || []; m.steps.push({ phase: '', min: '', act: '' }); save(); render(); };
+    $('fillS').onclick = function () {
+      var go2 = function () { m.steps = defaultSteps(m.duration); save(); render(); };
+      if ((m.steps || []).some(function (s) { return s.act || s.phase; })) {
+        HSUI.confirm({ title: 'Replace the lesson flow?', message: 'Your current steps will be replaced with a suggested flow for ' + (m.duration || 60) + ' minutes.', ok: 'Replace' }).then(function (y) { if (y) go2(); });
+      } else go2();
+    };
+    $('cp').onclick = function () { HSL.copyText(asText(m)); };
+    $('wa').onclick = function () { HSL.whatsapp(asText(m)); };
+    $('pr').onclick = function () { save(); printIt(m); };
+    $('dup').onclick = function () {
+      var c = JSON.parse(JSON.stringify(m)); c.id = HSL.uid(); c.topic = (m.topic || 'Untitled') + ' (copy)'; c.date = ''; c.reflection = ''; c.created = c.updated = Date.now();
+      DB.items.push(c); save(); go(c.id); HSL.toast('Copy made — change the date and batch');
+    };
+    $('rem').onclick = function () {
+      if (!m.date) return HSL.toast('Add the class date first');
+      HSL.addReminder('Class: ' + (m.topic || 'lesson') + (m.batch ? ' — ' + m.batch : ''), m.date, 'Teaching', m.time || '');
+      HSL.toast('Added to Reminders');
+    };
+    $('del').onclick = function () {
+      var at = DB.items.indexOf(m); DB.items.splice(at, 1); save(); go(null);
+      HSL.undo('Lesson plan deleted', function () { DB.items.splice(at, 0, m); save(); go(m.id); });
+    };
+  }
+  window.LP = { go: go };
+  window.addEventListener('pagehide', save);
+  /* lesson.html#id=… opens one plan directly (used by the teaching schedule) */
+  var hm = /[#&]id=([\w-]+)/.exec(location.hash || '');
+  if (hm && get(hm[1])) cur = hm[1];
+  render();
+})();
+</script>
+</body>
+</html>

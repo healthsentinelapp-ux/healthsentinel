@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Health Sentinel">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="ios.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>CV Builder — Health Sentinel</title>
+<link rel="stylesheet" href="lite.css">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="auth.css">
+<style>
+  .ent{border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px;background:var(--surface)}
+  .ent .r2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px}
+  .ent .hd{display:flex;gap:6px}
+  .pub{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+  .pub input{margin-top:3px}
+  #cvOut{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px;margin-top:14px;font-family:Georgia,"Times New Roman",serif;color:#111;font-size:14px;line-height:1.5}
+  #cvOut h1{margin:0;font-size:24px}
+  #cvOut .sub{color:#444;margin:2px 0}
+  #cvOut h2{font-size:15px;text-transform:uppercase;letter-spacing:.08em;border-bottom:1.5px solid #333;padding-bottom:3px;margin:18px 0 8px}
+  #cvOut .e{display:flex;justify-content:space-between;gap:12px}
+  #cvOut .e b{font-weight:700}
+  #cvOut .yr{white-space:nowrap;color:#444}
+  #cvOut ol,#cvOut ul{margin:0;padding-left:20px}
+  #cvOut li{margin-bottom:4px}
+  @media print{.wrap>*:not(#cvOut){display:none!important}#cvOut{border:none;padding:0;margin:0}}
+</style>
+<script src="crypto-js.js"></script>
+<script src="auth.js"></script>
+<script src="lite.js"></script>
+<link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="lite-theme.css">
+<script src="lite-ui.js" defer></script>
+</head>
+<body>
+<div class="appbar"><a class="back" href="index.html">←</a><h1>CV Builder</h1></div>
+<div class="wrap">
+  <div class="tabs noprint">
+    <button class="tab on" data-p="me">Profile</button>
+    <button class="tab" data-p="hist">Education &amp; work</button>
+    <button class="tab" data-p="pubs">Publications</button>
+    <button class="tab" data-p="more">More sections</button>
+  </div>
+
+  <div class="pane on" id="p-me"><div class="sec"><h3>About you</h3><div class="grid">
+    <div style="grid-column:1/-1"><label>Full name</label><input class="f" data-k="name" placeholder="Dr. Asha Menon"></div>
+    <div style="grid-column:1/-1"><label>Current position</label><input class="f" data-k="title" placeholder="Assistant Professor, Department of Statistics"></div>
+    <div style="grid-column:1/-1"><label>Institution</label><input class="f" data-k="inst" placeholder="City Arts and Science College, Chennai"></div>
+    <div><label>Email</label><input class="f" data-k="email" type="email"></div>
+    <div><label>Phone</label><input class="f" data-k="phone"></div>
+    <div><label>ORCID</label><input class="f" data-k="orcid" placeholder="0000-0000-0000-0000"></div>
+    <div><label>Website / profile</label><input class="f" data-k="web"></div>
+  </div><label>Profile summary (2–4 sentences)</label><textarea class="f" data-k="summary" placeholder="Researcher with 8 years of experience in survey design and data analysis…"></textarea></div></div>
+
+  <div class="pane" id="p-hist">
+    <div class="sec"><h3>Education<button class="btn sm ghost" data-add="edu">+ Add</button></h3><div id="edu"></div></div>
+    <div class="sec"><h3>Positions held<button class="btn sm ghost" data-add="work">+ Add</button></h3><div id="work"></div></div>
+  </div>
+
+  <div class="pane" id="p-pubs"><div class="sec"><h3>From your Publication Tracker</h3>
+    <div class="grid"><div><label>Citation style</label><select id="style"><option value="vancouver">Vancouver (numbered)</option><option value="apa">APA (author–year)</option></select></div>
+    <div><label>Include</label><select id="pubFilter"><option value="pub">Published, in press and accepted</option><option value="all">Everything except drafts and rejected</option></select></div></div>
+    <div id="pubList"></div>
+    <label>Other publications not in the tracker (one per line, as you want them to appear)</label>
+    <textarea class="f" data-k="extraPubs"></textarea></div></div>
+
+  <div class="pane" id="p-more"><div class="sec"><h3>Other sections</h3>
+    <div class="note" style="margin-top:0">One item per line. Leave a box empty to hide that section.</div>
+    <label>Research projects and grants</label><textarea class="f" data-k="grants" placeholder="Principal investigator, Screen time and sleep in students, University seed grant (2026)"></textarea>
+    <label>Presentations and conferences</label><textarea class="f" data-k="talks"></textarea>
+    <label>Awards and honours</label><textarea class="f" data-k="awards"></textarea>
+    <label>Teaching</label><textarea class="f" data-k="teaching"></textarea>
+    <label>Memberships</label><textarea class="f" data-k="members"></textarea>
+    <label>Skills</label><textarea class="f" data-k="skills" placeholder="Statistical analysis (SPSS, R) · Questionnaire design · Systematic reviews"></textarea>
+    <label>Languages</label><input class="f" data-k="langs" placeholder="English, Hindi, Tamil">
+    <label>Referees</label><textarea class="f" data-k="refs" placeholder="Prof. R. Kumar, Head of Department, … (email)"></textarea>
+  </div></div>
+
+  <div class="actions noprint"><button class="btn" id="prev"><i class=ti-eye aria-hidden=true></i> Preview</button><button class="btn ghost" id="pr"><i class=ti-printer aria-hidden=true></i> Print / Save as PDF</button><button class="btn ghost" id="dl"><i class=ti-download aria-hidden=true></i> Download (opens in Word)</button><button class="btn ghost" id="cp">Copy text</button></div>
+  <div id="cvOut" style="display:none"></div>
+</div>
+
+<script>
+(function () {
+  var $ = HSL.$, esc = HSL.esc, KEY = 'hs_cv_v1';
+  var cv = HSL.load(KEY, { edu: [], work: [], excluded: {}, style: 'vancouver', pubFilter: 'pub' });
+  HSL.tabs();
+  function save() { HSL.save(KEY, cv); }
+
+  Array.prototype.forEach.call(document.querySelectorAll('.f'), function (el) {
+    var k = el.getAttribute('data-k'); el.value = cv[k] || '';
+    el.addEventListener('input', function () { cv[k] = el.value; clearTimeout(window.__ct); window.__ct = setTimeout(save, 500); });
+  });
+
+  var LISTS = { edu: [['what', 'Degree / qualification', 'MSc Statistics'], ['where', 'Institution', 'University of Madras'], ['from', 'Year from', ''], ['to', 'Year to', '2018'], ['note', 'Notes (optional)', 'First class with distinction']],
+                work: [['what', 'Role', 'Assistant Professor'], ['where', 'Organisation', 'City Arts and Science College'], ['from', 'From', '2019'], ['to', 'To', 'Present'], ['note', 'What you did (optional)', '']] };
+  function drawList(name) {
+    var h = '';
+    (cv[name] || []).forEach(function (e, i) {
+      var f = LISTS[name];
+      h += '<div class="ent" data-l="' + name + '" data-i="' + i + '"><div class="hd"><input class="lx" data-k="what" value="' + esc(e.what || '') + '" placeholder="' + f[0][1] + ' — ' + f[0][2] + '"><button class="btn ghost sm lup">↑</button><button class="btn dang sm ldel">✕</button></div>' +
+        '<input class="lx" data-k="where" style="margin-top:6px" value="' + esc(e.where || '') + '" placeholder="' + f[1][1] + ' — ' + f[1][2] + '">' +
+        '<div class="r2"><input class="lx" data-k="from" value="' + esc(e.from || '') + '" placeholder="' + f[2][1] + '"><input class="lx" data-k="to" value="' + esc(e.to || '') + '" placeholder="' + f[3][1] + (f[3][2] ? ' — ' + f[3][2] : '') + '"></div>' +
+        '<input class="lx" data-k="note" style="margin-top:6px" value="' + esc(e.note || '') + '" placeholder="' + f[4][1] + '"></div>';
+    });
+    $(name).innerHTML = h || '<div class="empty">Nothing added yet.</div>';
+    Array.prototype.forEach.call($(name).querySelectorAll('.ent'), function (el) {
+      var i = +el.getAttribute('data-i'), e = cv[name][i];
+      Array.prototype.forEach.call(el.querySelectorAll('.lx'), function (x) { x.addEventListener('input', function () { e[x.getAttribute('data-k')] = x.value; save(); }); });
+      el.querySelector('.ldel').onclick = function () { var gone = cv[name].splice(i, 1)[0]; save(); drawList(name); HSL.undo('Entry deleted', function () { cv[name].splice(i, 0, gone); save(); drawList(name); }); };
+      el.querySelector('.lup').onclick = function () { if (!i) return; var t = cv[name][i - 1]; cv[name][i - 1] = e; cv[name][i] = t; save(); drawList(name); };
+    });
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('[data-add]'), function (b) {
+    b.onclick = function () { var n = b.getAttribute('data-add'); cv[n] = cv[n] || []; cv[n].unshift({}); save(); drawList(n); };
+  });
+  drawList('edu'); drawList('work');
+
+  /* ---- publications from the tracker */
+  function tracker() { var d = HSL.load('hs_publications_v1', null); return (d && d.items) || []; }
+  function yearOf(p) { var m = String(p.subDate || '').match(/\d{4}/); return m ? m[0] : ''; }
+  function wanted(p) {
+    if (cv.pubFilter === 'all') return p.status !== 'Drafting' && p.status !== 'Rejected';
+    return p.status === 'Published' || p.status === 'In press' || p.status === 'Accepted';
+  }
+  function cite(p, style) {
+    var a = (p.authors || '').trim(), t = (p.title || '').trim().replace(/\.$/, ''), j = (p.journal || '').trim(), y = yearOf(p);
+    var tail = p.status === 'In press' || p.status === 'Accepted' ? ' (' + p.status.toLowerCase() + ')' : '';
+    var doi = p.doi ? ' doi:' + p.doi.replace(/^https?:\/\/(dx\.)?doi\.org\//, '') : '';
+    if (style === 'apa') return (a ? a + ' ' : '') + (y ? '(' + y + '). ' : '') + t + '. ' + (j ? j + '.' : '') + tail + (p.doi ? ' https://doi.org/' + p.doi.replace(/^https?:\/\/(dx\.)?doi\.org\//, '') : '');
+    return (a ? a + '. ' : '') + t + '. ' + (j ? j + '.' : '') + (y ? ' ' + y + '.' : '') + tail + doi + (p.pmid ? ' PMID: ' + p.pmid + '.' : '');
+  }
+  function pubs() { return tracker().filter(wanted).filter(function (p) { return !cv.excluded[p.id]; }); }
+  function drawPubs() {
+    var all = tracker().filter(wanted), h = '';
+    if (!all.length) h = '<div class="empty">No matching papers in your Publication Tracker yet. Papers marked Published, In press or Accepted appear here automatically.</div>';
+    else all.forEach(function (p) { h += '<label class="pub"><input type="checkbox" data-id="' + p.id + '"' + (cv.excluded[p.id] ? '' : ' checked') + '><span>' + esc(cite(p, cv.style)) + '</span></label>'; });
+    $('pubList').innerHTML = h;
+    Array.prototype.forEach.call($('pubList').querySelectorAll('input'), function (c) {
+      c.onchange = function () { cv.excluded[c.getAttribute('data-id')] = !c.checked; save(); };
+    });
+  }
+  $('style').value = cv.style; $('pubFilter').value = cv.pubFilter;
+  $('style').onchange = function () { cv.style = this.value; save(); drawPubs(); };
+  $('pubFilter').onchange = function () { cv.pubFilter = this.value; save(); drawPubs(); };
+  drawPubs();
+
+  /* ---- output */
+  function lines(t) { return (t || '').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean); }
+  function html() {
+    var o = '<h1>' + esc(cv.name || 'Your name') + '</h1>';
+    if (cv.title) o += '<div class="sub">' + esc(cv.title) + '</div>';
+    if (cv.inst) o += '<div class="sub">' + esc(cv.inst) + '</div>';
+    var c = [cv.email, cv.phone, cv.orcid ? 'ORCID ' + cv.orcid : '', cv.web].filter(Boolean);
+    if (c.length) o += '<div class="sub">' + c.map(esc).join(' · ') + '</div>';
+    if (cv.summary) o += '<h2>Profile</h2><p style="margin:0">' + esc(cv.summary) + '</p>';
+    function ents(h, arr) {
+      arr = (arr || []).filter(function (e) { return e.what || e.where; }); if (!arr.length) return '';
+      return '<h2>' + h + '</h2>' + arr.map(function (e) {
+        var yr = [e.from, e.to].filter(Boolean).join(' – ');
+        return '<div style="margin-bottom:8px"><div class="e"><span><b>' + esc(e.what || '') + '</b>' + (e.where ? ', ' + esc(e.where) : '') + '</span><span class="yr">' + esc(yr) + '</span></div>' + (e.note ? '<div style="color:#444">' + esc(e.note) + '</div>' : '') + '</div>';
+      }).join('');
+    }
+    o += ents('Education', cv.edu) + ents('Positions held', cv.work);
+    var ps = pubs().map(function (p) { return cite(p, cv.style); }).concat(lines(cv.extraPubs));
+    if (cv.style === 'apa') ps.sort();
+    if (ps.length) o += '<h2>Publications (' + ps.length + ')</h2>' + (cv.style === 'apa' ? '<ul>' : '<ol>') + ps.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + (cv.style === 'apa' ? '</ul>' : '</ol>');
+    [['grants', 'Research projects and grants'], ['talks', 'Presentations and conferences'], ['awards', 'Awards and honours'], ['teaching', 'Teaching'], ['members', 'Memberships'], ['skills', 'Skills'], ['refs', 'Referees']].forEach(function (s) {
+      var l = lines(cv[s[0]]); if (l.length) o += '<h2>' + s[1] + '</h2><ul>' + l.map(function (x) { return '<li>' + esc(x) + '</li>'; }).join('') + '</ul>';
+    });
+    if (cv.langs) o += '<h2>Languages</h2><p style="margin:0">' + esc(cv.langs) + '</p>';
+    return o;
+  }
+  function show() { var el = $('cvOut'); el.innerHTML = html(); el.style.display = 'block'; return el; }
+  $('prev').onclick = function () { show().scrollIntoView({ behavior: 'smooth' }); };
+  $('pr').onclick = function () { show(); setTimeout(function () { window.print(); }, 150); };
+  $('cp').onclick = function () { HSL.copyText(show().innerText); };
+  $('dl').onclick = function () {
+    var css = 'body{font-family:Georgia,serif;font-size:12pt;line-height:1.45;max-width:780px;margin:24px auto;color:#111}h1{margin:0;font-size:22pt}.sub{color:#444}h2{font-size:12pt;text-transform:uppercase;letter-spacing:.06em;border-bottom:1px solid #333;margin:16pt 0 6pt}.e{display:flex;justify-content:space-between}.yr{color:#444}';
+    var doc = '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>CV</title><style>' + css + '</style></head><body>' + html() + '</body></html>';
+    HSL.download(((cv.name || 'CV').replace(/[^\w\- .]+/g, '').trim() || 'CV') + ' - CV.html', doc, 'text/html');
+  };
+})();
+</script>
+</body>
+</html>

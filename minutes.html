@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Health Sentinel">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="ios.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Meeting Minutes — Health Sentinel</title>
+<link rel="stylesheet" href="lite.css">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="auth.css">
+<style>
+  .act{display:grid;grid-template-columns:1fr;gap:6px;border:1px solid var(--line);border-radius:12px;padding:10px;margin-top:8px;background:var(--surface)}
+  .act .r2{display:grid;grid-template-columns:1fr 1fr auto;gap:6px;align-items:center}
+  .crumb{font-size:12.5px;color:var(--mut);margin-top:12px}
+  .crumb a{color:var(--teal);font-weight:700;cursor:pointer}
+  #printArea{display:none}
+  @media print{#app{display:none}#printArea{display:block;font-size:13px}#printArea h2{margin:0 0 4px}}
+</style>
+<script src="crypto-js.js"></script>
+<script src="auth.js"></script>
+<script src="lite.js"></script>
+<link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="lite-theme.css">
+<script src="lite-ui.js" defer></script>
+</head>
+<body>
+<div class="appbar"><a class="back" href="index.html">←</a><h1>Meeting Minutes</h1></div>
+<div class="wrap" id="app"></div>
+<div id="printArea"></div>
+
+<script>
+(function () {
+  var $ = HSL.$, esc = HSL.esc, KEY = 'hs_minutes_v1';
+  var DB = HSL.load(KEY, { items: [] }), cur = null;
+  var F = [['title', 'Meeting title', 'input', 'Research group meeting'], ['date', 'Date', 'date'], ['time', 'Time', 'time'],
+           ['venue', 'Venue / link', 'input', 'Seminar room 2'], ['chair', 'Chaired by', 'input', ''], ['minuter', 'Minutes taken by', 'input', ''],
+           ['attendees', 'Present (one per line)', 'area', ''], ['apologies', 'Apologies / absent', 'area', ''],
+           ['agenda', 'Agenda (one item per line)', 'area', '1. Progress updates\n2. Data collection plan\n3. Any other business'],
+           ['discussion', 'Discussion notes', 'area', ''], ['decisions', 'Decisions (one per line)', 'area', ''], ['next', 'Next meeting', 'date']];
+  function save() { HSL.save(KEY, DB); }
+  function get(id) { return DB.items.filter(function (x) { return x.id === id; })[0]; }
+  function go(id) { cur = id; render(); window.scrollTo(0, 0); }
+  window.MM = { go: go };
+
+  function render() { var m = cur ? get(cur) : null; $('app').innerHTML = m ? editor(m) : list(); bind(m); }
+  function list() {
+    var h = '<div class="sec"><h3>Meetings<button class="btn sm" id="newM">+ New</button></h3>';
+    if (!DB.items.length) return h + '<div class="empty">Record who attended, what was decided and who does what by when. Action items can be sent to Reminders.</div></div>';
+    h += '<div class="list">';
+    DB.items.slice().sort(function (a, b) { return (b.date || '').localeCompare(a.date || '') || b.updated - a.updated; }).forEach(function (m) {
+      var open = (m.actions || []).filter(function (a) { return !a.done && a.task; }).length;
+      h += '<div class="item" onclick="MM.go(\'' + m.id + '\')"><div class="t">' + esc(m.title || 'Untitled meeting') + '</div><div class="s">' + esc(HSL.fmtDate(m.date)) + (open ? ' · ' + open + ' open action(s)' : '') + '</div></div>';
+    });
+    return h + '</div></div>';
+  }
+  function editor(m) {
+    var h = '<div class="crumb"><a onclick="MM.go(null)">All meetings</a> › ' + esc(m.title || 'Untitled') + '</div><div class="sec"><h3>Details</h3><div class="grid">';
+    F.slice(0, 6).forEach(function (f) {
+      h += '<div' + (f[0] === 'title' ? ' style="grid-column:1/-1"' : '') + '><label>' + f[1] + '</label><input class="fx" data-k="' + f[0] + '" type="' + (f[2] === 'input' ? 'text' : f[2]) + '" value="' + esc(m[f[0]] || '') + '" placeholder="' + esc(f[3] || '') + '"></div>';
+    });
+    h += '</div>';
+    F.slice(6, 11).forEach(function (f) { h += '<label>' + f[1] + '</label><textarea class="fx" data-k="' + f[0] + '" placeholder="' + esc(f[3] || '') + '">' + esc(m[f[0]] || '') + '</textarea>'; });
+    h += '</div><div class="sec"><h3>Action items<button class="btn sm ghost" id="addA">+ Add</button></h3>';
+    (m.actions || []).forEach(function (a, i) {
+      h += '<div class="act" data-i="' + i + '"><input class="ax" data-k="task" value="' + esc(a.task || '') + '" placeholder="What needs doing">' +
+        '<div class="r2"><input class="ax" data-k="owner" value="' + esc(a.owner || '') + '" placeholder="Who"><input class="ax" data-k="due" type="date" value="' + esc(a.due || '') + '">' +
+        '<button class="btn dang sm adel">✕</button></div><label style="display:flex;gap:6px;align-items:center;margin:2px 0 0;font-weight:600"><input type="checkbox" class="adone"' + (a.done ? ' checked' : '') + '> Done</label></div>';
+    });
+    if (!(m.actions || []).length) h += '<div class="empty">No action items yet.</div>';
+    h += '<div class="actions"><button class="btn ghost" id="toRem"><i class=ti-alarm aria-hidden=true></i> Send open actions to Reminders</button></div></div>';
+    h += '<div class="sec"><h3>Next meeting</h3><input class="fx" data-k="next" type="date" value="' + esc(m.next || '') + '"></div>';
+    h += '<div class="sec"><h3>Share</h3><div class="actions" style="margin-top:0"><button class="btn" id="cp">Copy as text</button><button class="btn ghost" id="wa">WhatsApp</button><button class="btn ghost" id="dl"><i class=ti-download aria-hidden=true></i> .txt</button><button class="btn ghost" id="pr"><i class=ti-printer aria-hidden=true></i> Print / PDF</button><button class="btn dang" id="del">Delete</button></div></div>';
+    return h;
+  }
+  function lines(t) { return (t || '').split(/\r?\n/).map(function (x) { return x.trim(); }).filter(Boolean); }
+  function asText(m) {
+    var o = [(m.title || 'Meeting minutes').toUpperCase()];
+    var meta = [HSL.fmtDate(m.date), m.time, m.venue].filter(Boolean).join(' · '); if (meta) o.push(meta);
+    if (m.chair) o.push('Chair: ' + m.chair); if (m.minuter) o.push('Minutes: ' + m.minuter);
+    function block(h, arr, num) { if (!arr.length) return; o.push(''); o.push(h); arr.forEach(function (x, i) { o.push((num ? (i + 1) + '. ' : '• ') + x.replace(/^\d+[.)]\s*/, '')); }); }
+    block('Present', lines(m.attendees)); block('Apologies', lines(m.apologies)); block('Agenda', lines(m.agenda), true);
+    if ((m.discussion || '').trim()) { o.push(''); o.push('Discussion'); o.push(m.discussion.trim()); }
+    block('Decisions', lines(m.decisions), true);
+    var acts = (m.actions || []).filter(function (a) { return a.task; });
+    if (acts.length) { o.push(''); o.push('Action items'); acts.forEach(function (a) { o.push('• ' + a.task + (a.owner ? ' — ' + a.owner : '') + (a.due ? ' (by ' + HSL.fmtDate(a.due) + ')' : '') + (a.done ? ' ✓' : '')); }); }
+    if (m.next) { o.push(''); o.push('Next meeting: ' + HSL.fmtDate(m.next)); }
+    return o.join('\n');
+  }
+  function bind(m) {
+    if (!m) {
+      $('newM').onclick = function () { var n = { id: HSL.uid(), date: HSL.today(), actions: [], created: Date.now(), updated: Date.now() }; DB.items.push(n); save(); go(n.id); };
+      return;
+    }
+    Array.prototype.forEach.call(document.querySelectorAll('.fx'), function (el) {
+      el.addEventListener('input', function () { m[el.getAttribute('data-k')] = el.value; m.updated = Date.now(); clearTimeout(window.__mt); window.__mt = setTimeout(save, 500); });
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.act'), function (el) {
+      var a = m.actions[+el.getAttribute('data-i')];
+      Array.prototype.forEach.call(el.querySelectorAll('.ax'), function (x) { x.addEventListener('input', function () { a[x.getAttribute('data-k')] = x.value; save(); }); });
+      el.querySelector('.adone').onchange = function () { a.done = this.checked; save(); };
+      el.querySelector('.adel').onclick = function () { var i = +el.getAttribute('data-i'), gone = m.actions.splice(i, 1)[0]; save(); render(); HSL.undo('Action item deleted', function () { m.actions.splice(i, 0, gone); save(); render(); }); };
+    });
+    $('addA').onclick = function () { m.actions = m.actions || []; m.actions.push({ task: '', owner: '', due: '', done: false }); save(); render(); };
+    $('toRem').onclick = function () {
+      var open = (m.actions || []).filter(function (a) { return a.task && !a.done && a.due && !a.sent; });
+      if (!open.length) { HSL.toast('No new open actions with a due date'); return; }
+      open.forEach(function (a) { HSL.addReminder(a.task + (a.owner ? ' — ' + a.owner : ''), a.due, 'Meeting', m.title || ''); a.sent = true; });
+      save(); HSL.toast(open.length + ' action(s) added to Reminders');
+    };
+    $('cp').onclick = function () { HSL.copyText(asText(m)); };
+    $('wa').onclick = function () { HSL.whatsapp(asText(m)); };
+    $('dl').onclick = function () { HSL.download(((m.title || 'minutes') + ' ' + (m.date || '')).trim().replace(/[^\w\- ]+/g, '') + '.txt', asText(m)); };
+    $('pr').onclick = function () { $('printArea').innerHTML = '<pre style="white-space:pre-wrap;font-family:inherit">' + esc(asText(m)) + '</pre>'; setTimeout(function () { window.print(); }, 100); };
+    $('del').onclick = function () { var at = DB.items.indexOf(m); DB.items.splice(at, 1); save(); go(null); HSL.undo('Minutes deleted', function () { DB.items.splice(at, 0, m); save(); go(m.id); }); };
+  }
+  window.addEventListener('pagehide', save);
+  render();
+})();
+</script>
+</body>
+</html>
