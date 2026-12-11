@@ -128,7 +128,7 @@
   }
 
   function attach(ta) {
-    if (!ta || ta.__voice) return;
+    if (!ta || ta.__voice || !ta.parentNode || !ta.isConnected) return;
     var isInput = ta.tagName === 'INPUT';
     if (ta.tagName !== 'TEXTAREA' && !(isInput && wantsInput(ta))) return;
     ta.__voice = 1; css();

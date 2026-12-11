@@ -124,6 +124,7 @@
 <link rel="stylesheet" href="icons.css">
 <link rel="stylesheet" href="lite-theme.css">
 <script src="lite-ui.js" defer></script>
+<link rel="stylesheet" href="feed.css">
 </head>
 <body>
 <style>/* focused views opened from the app: #cat=<id> (a category submenu), #search, #reminders */
@@ -171,6 +172,7 @@ else if(/reminders/.test(_h)){document.body.setAttribute('data-view','reminders'
     <div id="res" class="results" role="listbox" hidden></div>
   </div>
 
+  <div id="todayFeed"></div>
   <div id="reminderPanel"></div>
 
   <section class="block" data-cat="research">
@@ -199,6 +201,12 @@ else if(/reminders/.test(_h)){document.body.setAttribute('data-view','reminders'
         <div class="ic"><i class=ti-school aria-hidden=true></i></div><h3>Dissertation Timeline</h3>
         <p>Track thesis milestones from synopsis to submission.</p>
         <div class="fns"><span>Milestones</span><span>Target dates</span><span>Progress</span><span>Print timeline</span><span>Send to reminders</span></div>
+        <span class="go">Open <span class="arw">→</span></span>
+      </a>
+      <a class="card reveal" href="manuscript.html">
+        <div class="ic"><i class=ti-file-text aria-hidden=true></i></div><h3>Manuscript &amp; Dissertation Builder</h3>
+        <p>Write your thesis or paper chapter by chapter, cite as you type, and export to Word or PDF.</p>
+        <div class="fns"><span>Title page &amp; certificates</span><span>PubMed · DOI · PMID</span><span>EndNote / Zotero import</span><span>Vancouver · APA · Harvard · AMA</span><span>Word (.docx)</span><span>Reporting checklists</span></div>
         <span class="go">Open <span class="arw">→</span></span>
       </a>
       <a class="card reveal" href="publications.html">
@@ -366,7 +374,8 @@ else if(/reminders/.test(_h)){document.body.setAttribute('data-view','reminders'
     {t:"Backup & Export", c:"Productivity", i:"💾", u:"backup.html", k:"backup export import restore encrypted file usb transfer device"},
     {t:"Statistics Calculators", c:"Research", i:"🧮", u:"stats_calc.html", k:"confidence interval ci proportion mean wilson effect size cohen d hedges g nnt number needed to treat risk difference relative risk cronbach alpha reliability internal consistency"},
     {t:"Questionnaire Builder", c:"Research", i:"📝", u:"survey.html", k:"questionnaire survey form questions responses collect offline likert rating scale multiple choice csv export data lab"},
-    {t:"Manuscript Helper", c:"Research", i:"📄", u:"manuscript.html", k:"manuscript paper writing imrad abstract introduction methods results discussion word count limit reporting checklist strobe consort prisma stard care srqr equator"},
+    {t:"Manuscript & Dissertation Builder", c:"Research", i:"📄", u:"manuscript.html", k:"manuscript dissertation thesis report writing chapter title page certificate declaration guide imrad abstract introduction methods results discussion bibliography word docx pdf export word count limit reporting checklist strobe consort prisma stard care srqr equator"},
+    {t:"Reference Library & Citations", c:"Research", i:"🔖", u:"manuscript.html#lib", k:"reference citation cite bibliography endnote zotero mendeley pubmed doi pmid ris bibtex nbib vancouver apa harvard ama library"},
     {t:"Focus Timer", c:"Productivity", i:"⏱️", u:"focus.html", k:"focus timer pomodoro study session break concentration productivity streak"},
     {t:"Lesson Plan Builder", c:"Teaching", i:"📝", u:"lesson.html", k:"lesson plan objectives bloom taxonomy teaching methods class plan session plan"},
     {t:"Teaching Schedule", c:"Teaching", i:"🗓️", u:"timetable.html", k:"teaching schedule timetable classes lectures weekly batch hours planner"},
@@ -494,5 +503,8 @@ if(window.HSTour)HSTour.first([
  {icon:'❓',t:'Help is always there',d:'Inside each tool, look for the “Show me how” button at the bottom right if you get stuck.'}
 ],'main','Welcome');
 </script>
+<script src="snippets-data.js"></script>
+<script src="feed.js"></script>
+<script>HSFeed.home(document.getElementById("todayFeed"));</script>
 </body>
 </html>

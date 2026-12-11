@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Health Sentinel">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="ios.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Today — Health Sentinel</title>
+<link rel="stylesheet" href="feed.css">
+<style>
+body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,system-ui,Arial,sans-serif;background:#f5f6fb;color:#1c2a3a}
+.appbar{position:sticky;top:0;z-index:5;background:linear-gradient(140deg,#2b3c66,#18274d);color:#fff;padding:14px 16px;display:flex;gap:12px;align-items:center}
+.appbar a{color:#fff;text-decoration:none;font-size:20px;font-weight:800}
+.appbar h1{margin:0;font-size:18px}
+.wrap{max-width:760px;margin:0 auto;padding:14px 14px 40px}
+.tabs{display:flex;gap:8px;margin-top:4px}
+.tabs a{flex:1;text-align:center;padding:9px;border-radius:10px;background:#fff;border:1px solid #dfe5ee;color:#18274d;text-decoration:none;font-weight:700;font-size:13px}
+</style>
+</head>
+<body>
+<div class="appbar"><a href="index.html" aria-label="Back">←</a><h1>Today</h1></div>
+<div class="wrap">
+  <div class="tabs"><a href="#news">News</a><a href="#social">Social</a><a href="#coffee">Coffee Break</a></div>
+  <div id="feed" style="margin-top:14px"></div>
+</div>
+<script src="snippets-data.js"></script>
+<script src="feed.js"></script>
+<script>HSFeed.page(document.getElementById('feed'));</script>
+</body>
+</html>

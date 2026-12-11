@@ -67,7 +67,7 @@
 
     <h4><span class="n">B</span> Restore on this phone or a new phone</h4>
     <ol class="steps">
-      <li>Install <b>Health Sentinel</b> and open <b>More → Backup and export</b>.</li>
+      <li>Install <b>Health Sentinel</b> and open the <b>settings menu (⚙ top right) → Backup and export</b>.</li>
       <li>In <b>② Import / restore</b>, tap <b>“Choose file”</b> and pick your backup from Google Drive, Files or Downloads.</li>
       <li>Type the same <b>password</b> you used when saving it.</li>
       <li>Tap <b>“<i class=ti-upload aria-hidden=true></i> Restore from file”</b> and confirm. Your data appears in the tools. <b>Done.</b></li>
@@ -104,7 +104,7 @@
     <div id="impMsg"></div>
   </div>
 
-  <div class="note">The backup password is never saved anywhere — if you forget it, the file cannot be opened. The app lock PIN (More → Settings) is not part of the backup; set it again on a new phone.</div>
+  <div class="note">The backup password is never saved anywhere — if you forget it, the file cannot be opened. The app lock PIN (⚙ menu → Settings) is not part of the backup; set it again on a new phone.</div>
 </div>
 
 <script>
@@ -128,6 +128,8 @@ function friendly(k){
   if(k.indexOf('hs_student_dash')===0)return 'Student dashboard';
   if(k.indexOf('hs_publications')===0)return 'Publications';
   if(k.indexOf('hs_roster')===0)return 'Duty roster';
+  if(k.indexOf('hs_manuscripts')===0)return 'Manuscripts & dissertations';
+  if(k.indexOf('hs_refs')===0)return 'Reference library';
   if(/^hs_(lessons|timetable|blueprint|stations|observe|values)_/.test(k))return 'Teaching tools';
   if(k.indexOf('hs_drugstock')===0)return 'Drug stock';
   if(k.indexOf('reminder')>=0||k.indexOf('hs_rem')>=0)return 'Reminders';

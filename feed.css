@@ -1,0 +1,27 @@
+.fd-home{display:grid;gap:14px;margin:18px 0 4px}
+.fd-card{background:#fff;border:1px solid #dfe5ee;border-radius:16px;padding:16px}
+.fd-snip{background:linear-gradient(140deg,#eef6f4,#e3efff)}
+.fd-lbl,.fd-h{font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:#00695C;margin-bottom:6px}
+.fd-card p{margin:0 0 10px;font-size:14.5px;line-height:1.5;color:#1c2a3a}
+.fd-share{display:flex;gap:8px;flex-wrap:wrap}
+.fd-share button{border:none;border-radius:10px;padding:8px 12px;font-weight:700;font-size:13px;cursor:pointer;background:#e0f2f1;color:#004D40}
+.fd-share button:first-child{background:#25D366;color:#fff}
+.fd-hl{display:block;padding:9px 0;border-top:1px solid #eef1f5;color:#18274d;text-decoration:none;font-weight:600;font-size:14px}
+.fd-hl:first-of-type{border-top:none}
+.fd-hl span{display:block;font-weight:400;font-size:12px;color:#6b7a90}
+.fd-more{display:block;text-align:center;padding:12px;border-radius:12px;background:#18274d;color:#fff;text-decoration:none;font-weight:700}
+.fd-loading,.fd-empty{color:#6b7a90;font-size:14px;padding:8px 0}
+.fd-sec{font-size:18px;margin:24px 0 10px;color:#18274d}
+.fd-news{background:#fff;border:1px solid #dfe5ee;border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.fd-news summary{cursor:pointer;list-style:none}
+.fd-news summary::-webkit-details-marker{display:none}
+.fd-news summary b{display:block;font-size:15px;color:#18274d}
+.fd-news summary span{font-size:12px;color:#6b7a90}
+.fd-news p{margin:10px 0;font-size:14px;line-height:1.5}
+.fd-news a{display:inline-block;margin:0 0 10px;color:#00695C;font-weight:700;text-decoration:none}
+.fd-soc{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid #dfe5ee;border-radius:14px;padding:12px 14px;margin-bottom:10px;color:#1c2a3a;text-decoration:none;font-size:14px}
+.fd-badge{flex:none;font-size:11px;font-weight:800;padding:3px 8px;border-radius:8px;background:#e8edf7;color:#18274d}
+.fd-humor{margin-bottom:12px;background:#fff8ec}
+.fd-humor img{width:100%;border-radius:12px;margin-bottom:10px;display:block}
+.fd-credit{font-size:12px;color:#8a6d3b;margin-bottom:10px}
+body[data-cat] #todayFeed,body[data-view] #todayFeed{display:none!important}

@@ -1572,6 +1572,7 @@ function decorate(root) {
         ? '<button class="btn ghost sm" onclick="HSDL.save(\'' + id + '\',\'chart\')"><i class=ti-download aria-hidden=true></i> Download image</button>' +
           '<button class="btn ghost sm" onclick="HSDL.customise(\'' + id + '\')"><i class=ti-edit aria-hidden=true></i> Customise</button>'
         : '<button class="btn ghost sm" onclick="HSDL.save(\'' + id + '\',\'table\')"><i class=ti-table aria-hidden=true></i> Excel</button>') +
+      '<button class="btn ghost sm" onclick="HSDL.toMs(\'' + id + '\',\'' + kind + '\')"><i class=ti-file-text aria-hidden=true></i> To manuscript</button>' +
       '</div>';
     node.parentNode.insertBefore(wrap, node);
     wrap.appendChild(node);
@@ -3482,6 +3483,35 @@ window.HSDL = {
         message: appBridge() ? 'The table could not be copied on this phone. Use the Excel button to save it as a file instead.'
                              : 'This device would not let the app use the clipboard. Select the table with the mouse and press Ctrl+C instead.' });
     });
+  },
+  /** Sends a table or chart to the Manuscript & Dissertation Builder, where it waits to be inserted. */
+  toMs: function (id, kind) {
+    var node = copyables[id];
+    if (!node) return;
+    var st = (function () { try { return study(); } catch (e) { return null; } })();
+    var title = String(nearestHeading(node) || '').replace(/\s+/g, ' ').trim().slice(0, 140);
+    function put(item) {
+      var key = 'hs_ms_inbox_v1', box;
+      try { box = JSON.parse(localStorage.getItem(key) || '{"items":[]}'); } catch (e) { box = { items: [] }; }
+      if (!box.items) box.items = [];
+      item.id = 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+      item.title = title; item.study = st ? st.name : ''; item.created = Date.now();
+      box.items.push(item);
+      while (box.items.length > 40) box.items.shift();
+      try { localStorage.setItem(key, JSON.stringify(box)); }
+      catch (e) { box.items = box.items.filter(function (x) { return x.kind !== 'figure'; }).concat([item]); try { localStorage.setItem(key, JSON.stringify(box)); } catch (e2) { toast('Not enough storage left to send this.'); return; } }
+      toast((kind === 'chart' ? 'Chart' : 'Table') + ' sent. In Manuscript & Dissertation, tap "＋ Table / figure" in a chapter to place it.');
+    }
+    if (kind === 'chart') {
+      chartCanvas(node, function (cv) {
+        var max = 1600, k = Math.min(1, max / Math.max(cv.width, cv.height)), c2 = cv;
+        if (k < 1) { c2 = document.createElement('canvas'); c2.width = Math.round(cv.width * k); c2.height = Math.round(cv.height * k); c2.getContext('2d').drawImage(cv, 0, 0, c2.width, c2.height); }
+        put({ kind: 'figure', img: c2.toDataURL('image/png'), w: c2.width, h: c2.height });
+      });
+    } else {
+      var rows = tableText(node).split('\n').map(function (l) { return l.split('\t'); }).filter(function (r) { return r.join('').trim(); });
+      put({ kind: 'table', rows: rows });
+    }
   },
   save: function (id, kind) {
     var node = copyables[id];

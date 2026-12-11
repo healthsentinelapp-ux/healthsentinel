@@ -37,7 +37,7 @@
     'roster': ['Duty roster', 'Add your team, mark leave and holidays, and make a fair rotating roster. Weekends and holidays have their own rotation, and everyone gets a free day between duties.'],
     'minutes': ['Meeting minutes', 'Record who attended, what was decided and who does what by when. Share as text or WhatsApp, and send action items to Reminders.'],
     'cv': ['CV builder', 'Fill in your details once. Published, in-press and accepted papers come in automatically from your Publication tracker.'],
-    'manuscript': ['Manuscript helper', 'Write section by section with a short guide for each part, live word counts against the journal limit, and a reporting checklist.'],
+    'manuscript': ['Manuscript & dissertation builder', 'Write your dissertation or paper chapter by chapter. Add references from PubMed, a DOI or an EndNote/Zotero file, tap Cite where the source belongs, and the numbering, reference list and style are done for you. Export to Word or PDF.'],
     'stats_calc': ['Statistics calculators', 'Quick calculators for confidence intervals, effect size, risk difference with NNT, and Cronbach\'s alpha.']
   };
 
@@ -145,7 +145,32 @@
     }
   }
 
+  /* When the keyboard opens the page gets shorter: bring the box being typed in back into view,
+     with its cursor line visible (long text areas scroll so the cursor is not hidden). */
+  function keepFocusVisible() {
+    function fix() {
+      var el = document.activeElement;
+      if (!el || !/^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName) || /^(checkbox|radio|button|submit|file|range)$/i.test(el.type || '')) return;
+      var r = el.getBoundingClientRect(), vh = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+      if (el.tagName === 'TEXTAREA' && r.height > vh * 0.5) {
+        // tall box: keep the line with the cursor about a third of the way down the visible area
+        var lh = parseFloat(getComputedStyle(el).lineHeight) || 22;
+        var before = el.value.slice(0, el.selectionStart || 0).split('\n').length;
+        var caretY = r.top + Math.min(r.height - lh, before * lh - el.scrollTop);
+        if (caretY > vh - lh * 2 || caretY < 60) window.scrollBy(0, caretY - vh / 3);
+      } else if (r.bottom > vh - 8 || r.top < 56) {
+        el.scrollIntoView({ block: 'center', behavior: 'auto' });
+      }
+    }
+    var t = null;
+    function later() { clearTimeout(t); t = setTimeout(fix, 260); }
+    window.addEventListener('resize', later);
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', later);
+    document.addEventListener('focusin', function () { setTimeout(fix, 350); });
+  }
+
   function init() {
+    keepFocusVisible();
     fixViewportUnits();
     window.addEventListener('resize', fixViewportUnits);
     showIntro(); haptics(); swipeHints();

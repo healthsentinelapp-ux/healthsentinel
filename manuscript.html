@@ -11,148 +11,1345 @@
 <script src="ios.js" defer></script>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
-<title>Manuscript Helper — Health Sentinel</title>
+<title>Manuscript &amp; Dissertation Builder — Health Sentinel</title>
 <link rel="stylesheet" href="lite.css">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="auth.css">
 <style>
-  .wc{font-size:12px;font-weight:700;color:var(--mut)}
+  .wc{font-size:12px;font-weight:700;color:var(--mut);white-space:nowrap}
   .wc.over{color:var(--red)}
-  .guide{font-size:12.5px;color:var(--mut);background:var(--teal-l2);border-radius:9px;padding:8px 10px;margin:4px 0 6px}
+  .guide{font-size:12.5px;color:var(--mut);background:var(--teal-l2);border-radius:9px;padding:8px 10px;margin:4px 0 8px}
   .ck{display:flex;gap:8px;align-items:flex-start;padding:7px 0;border-bottom:1px solid var(--line);font-size:14px}
   .ck input{margin-top:3px}
   .bar{height:8px;background:var(--teal-l);border-radius:99px;overflow:hidden;margin-top:6px}
   .bar>div{height:100%;background:var(--teal)}
   .crumb{font-size:12.5px;color:var(--mut);margin-top:12px}
   .crumb a{color:var(--teal);font-weight:700;cursor:pointer}
+  .sx{min-height:150px;font-size:15px}
+  .shead{display:flex;align-items:center;gap:6px}
+  .shead .nm{flex:1;font-size:15px;font-weight:800;color:var(--teal-d);border:none;background:transparent;padding:4px 0;min-width:0}
+  .ibtn{border:none;background:var(--teal-l);color:var(--teal-d);border-radius:8px;min-width:34px;height:32px;font-weight:800;cursor:pointer;font-size:13px;padding:0 8px;font-family:inherit}
+  .ibtn.cite{background:linear-gradient(135deg,var(--teal),var(--teal-d));color:#fff}
+  .autobox{border:1.5px dashed var(--line);border-radius:10px;padding:10px;font-size:13px;color:var(--mut)}
+  .ref{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--surface);margin-top:8px}
+  .ref .f{font-size:13.5px;line-height:1.5}
+  .ref .m{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-top:6px}
+  .key{font-family:Consolas,monospace;font-size:12px;background:var(--teal-l);color:var(--teal-d);padding:2px 7px;border-radius:6px;font-weight:700}
+  .warn{background:#fff4e5;border:1px solid #f3d19c;color:#7a4b00;border-radius:10px;padding:9px 11px;font-size:13px;margin-top:10px}
+  html.hs-dark .warn{background:#2f2416;border-color:#5a4220;color:#f0c98a}
+  .ok{background:#e8f6ee;border:1px solid #bfe3cd;color:#1e5e3a;border-radius:10px;padding:9px 11px;font-size:13px;margin-top:10px}
+  html.hs-dark .ok{background:#16291f;border-color:#2b4c38;color:#9fd8b5}
+  .ov{position:fixed;inset:0;z-index:2000;background:rgba(10,25,22,.55);display:flex;align-items:flex-end;justify-content:center}
+  .sheet{background:var(--surface);width:100%;max-width:720px;max-height:92vh;max-height:calc(var(--hs-vh,1vh)*92);border-radius:18px 18px 0 0;display:flex;flex-direction:column;overflow:hidden}
+  html.hs-novh .sheet{max-height:92%}
+  .sheet .hd{display:flex;align-items:center;gap:8px;padding:14px 14px 8px;border-bottom:1px solid var(--line)}
+  .sheet .hd b{flex:1;font-size:16px;color:var(--teal-d)}
+  .sheet .bd{overflow:auto;padding:10px 14px 14px;-webkit-overflow-scrolling:touch}
+  .sheet .ft{display:flex;gap:8px;padding:10px 14px 14px;border-top:1px solid var(--line)}
+  .sheet .ft .btn{flex:1}
+  .pick{display:flex;gap:10px;align-items:flex-start;padding:9px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+  .pick input{margin-top:3px;width:20px;height:20px;flex:none}
+  .pick .tx{font-size:13.5px;line-height:1.45}
+  .seg{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+  .seg button{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:7px 12px;font-weight:700;font-size:12.5px;cursor:pointer;font-family:inherit}
+  .seg button.on{background:var(--teal);border-color:var(--teal);color:#fff}
+  .pv{background:#fff;color:#111;border:1px solid var(--line);border-radius:10px;padding:18px 16px;font-family:"Times New Roman",Georgia,serif;font-size:15px;line-height:1.6}
+  .pv h1{font-size:19px;margin:22px 0 10px}.pv h2{font-size:16.5px;margin:16px 0 8px}.pv h3{font-size:15px;margin:12px 0 6px}
+  .pv .ttl{text-align:center;font-size:21px;font-weight:bold;margin:10px 0 16px}
+  .pv .c{text-align:center}
+  .pv p{margin:0 0 9px;text-align:justify}
+  .pv .bib p{text-align:left;padding-left:2.2em;text-indent:-2.2em}
+  .pv table{border-collapse:collapse;margin:8px 0 12px;font-size:13px;width:100%}
+  .pv td,.pv th{border:1px solid #555;padding:4px 6px;text-align:left}
+  .pv .pb{border-top:1px dashed #bbb;margin:22px 0;height:0}
+  .pv .miss{background:#ffe1dc;color:#a00}
+  .tpgrid{display:grid;grid-template-columns:1fr;gap:4px}
+  @media(min-width:640px){.tpgrid{grid-template-columns:1fr 1fr;column-gap:12px}}
+  .tiny{font-size:12px;color:var(--mut)}
+  .fbar{position:sticky;bottom:0;z-index:20;display:flex;gap:8px;padding:10px 0 12px;background:linear-gradient(transparent,var(--bg) 30%)}
+  .fbar .btn{flex:1}
+  #printArea{display:none}
+  @media print{
+    @page{size:A4;margin:22mm 20mm 22mm 25mm}
+    #app,.appbar,.ov,.fbar{display:none!important}
+    #printArea{display:block}
+    #printArea .pv{border:none;padding:0;font-size:12pt}
+    #printArea .pb{border:none;margin:0;page-break-after:always;break-after:page}
+  }
 </style>
 <script src="crypto-js.js"></script>
 <script src="auth.js"></script>
 <script src="lite.js"></script>
+<script src="refs.js"></script>
+<script src="docx.js"></script>
 <link rel="stylesheet" href="icons.css">
 <link rel="stylesheet" href="lite-theme.css">
 <script src="lite-ui.js" defer></script>
 </head>
 <body>
-<div class="appbar"><a class="back" href="index.html">←</a><h1>Manuscript Helper</h1></div>
+<div class="appbar"><a class="back" href="index.html">←</a><h1>Manuscript &amp; Dissertation</h1></div>
 <div class="wrap" id="app"></div>
-
+<div id="printArea"></div>
 <script>
 (function () {
+  'use strict';
   var $ = HSL.$, esc = HSL.esc, KEY = 'hs_manuscripts_v1';
-  var DB = HSL.load(KEY, { items: [] }), cur = null;
+  var DB = HSL.load(KEY, { items: [] });
+  var LIB = HSRef.load();
+  /* tables and figures live in their own store so typing never re-saves pictures */
+  var MKEY = 'hs_ms_media_v1', IKEY = 'hs_ms_inbox_v1';
+  var MEDIA = HSL.load(MKEY, { items: {} }); if (!MEDIA.items) MEDIA.items = {};
+  function saveMedia() {
+    try { localStorage.setItem(MKEY, JSON.stringify(MEDIA)); return true; }
+    catch (e) { HSL.toast('Storage is full — use smaller pictures, or delete tables and figures you no longer need.'); return false; }
+  }
+  function inbox() { var b = HSL.load(IKEY, { items: [] }); if (!b.items) b.items = []; return b; }
+  function saveInbox(b) { try { localStorage.setItem(IKEY, JSON.stringify(b)); } catch (e) {} }
+  var FIGLINE = /^\s*\[\[(Table|Figure):([\w-]+)(?:\|[^\]]*)?\]\]\s*$/;
+  var XREF = /\[#([\w-]+)\]/g;
+  var cur = null, view = 'write', listTab = 'docs', libQuery = '', lastField = null;
 
-  var SECTIONS = [
-    ['title', 'Title', 'Say what was studied, in whom, and the design — for example "… a cross-sectional study". Avoid abbreviations.', 0],
-    ['abstract', 'Abstract', 'Structured: background, objective, methods, results with the key numbers, conclusion. Most journals allow 200–300 words.', 1],
-    ['intro', 'Introduction', 'What is known, what is not known (the gap), and why it matters. End with a clear aim or objective. Keep it to 3–4 short paragraphs.', 2],
-    ['methods', 'Methods', 'Design, setting and dates, participants and how they were chosen, sample size, variables and how they were measured, statistical analysis, and ethics approval.', 2],
-    ['results', 'Results', 'Participant flow first, then the main finding, then secondary findings. Give numbers with confidence intervals. Do not repeat every table value in the text, and do not interpret here.', 2],
-    ['discussion', 'Discussion', 'Main finding in one or two sentences, comparison with other studies, possible explanations, strengths and limitations, and what it means in practice.', 2],
-    ['conclusion', 'Conclusion', 'One short paragraph that answers the aim. Do not claim more than the data show.', 2],
-    ['refs', 'References', 'One per line. Check each one against the journal\'s style — Vancouver (numbered) or APA (author–year).', 0]
-  ];
-  var TYPES = { original: ['Original article', 3500, 250], review: ['Review', 5000, 250], short: ['Short communication', 1500, 150], case: ['Case report', 1500, 150], letter: ['Letter to the editor', 600, 0] };
-
-  /* Short paraphrased reminders of the main items. The full official checklists are on the EQUATOR Network website. */
+  /* ================================================================== templates */
+  var ARTICLE = {
+    original: ['Original article', 3500, 250, ['abstract', 'keywords', 'intro', 'methods', 'results', 'discussion', 'conclusion', 'ack', 'bib']],
+    review: ['Review article', 5000, 250, ['abstract', 'keywords', 'intro', 'methods_rev', 'body', 'conclusion', 'ack', 'bib']],
+    sysrev: ['Systematic review / meta-analysis', 4500, 300, ['abstract', 'keywords', 'intro', 'methods_sr', 'results', 'discussion', 'conclusion', 'ack', 'bib']],
+    short: ['Short communication', 1500, 150, ['abstract', 'keywords', 'intro', 'methods', 'results', 'discussion', 'bib']],
+    case: ['Case report', 1500, 150, ['abstract', 'keywords', 'intro', 'case', 'discussion', 'conclusion', 'consent', 'bib']],
+    letter: ['Letter to the editor', 600, 0, ['body', 'bib']]
+  };
+  var SEC = {
+    abstract: ['Abstract', 'Structured: background, objective, methods, results with the key numbers, conclusion. Most journals allow 200–300 words.'],
+    keywords: ['Keywords', '3–6 keywords, separated by semicolons. Use MeSH terms where you can.'],
+    intro: ['Introduction', 'What is known, what is not known (the gap), and why it matters. End with a clear aim. Cite the key sources with the Cite button.'],
+    methods: ['Methods', 'Design, setting and dates, participants and how they were chosen, sample size, variables and measurement, statistical analysis, ethics approval.'],
+    methods_rev: ['Methods / approach', 'How you searched and chose the literature (databases, years, key words), if the journal asks for it.'],
+    methods_sr: ['Methods', 'Protocol registration (PROSPERO), eligibility, information sources, full search strategy, selection, data extraction, risk of bias, synthesis.'],
+    body: ['Main text', 'Organise under subheadings: start a line with ## for a subheading.'],
+    case: ['Case presentation', 'History, examination, investigations, diagnosis, treatment and follow-up, in time order. Remove anything that could identify the patient.'],
+    results: ['Results', 'Participant flow first, then the main finding, then secondary findings, with numbers and 95% CI. Paste tables from Study Data (they keep their columns).'],
+    discussion: ['Discussion', 'Main finding in one or two sentences, comparison with other studies, explanations, strengths and limitations, and what it means in practice.'],
+    conclusion: ['Conclusion', 'One short paragraph that answers the aim. Do not claim more than the data show.'],
+    ack: ['Acknowledgements', 'People who helped but are not authors; funding source.'],
+    consent: ['Patient consent', 'State that written informed consent for publication was obtained.'],
+    bib: ['References', 'Built automatically from the citations in your text, in the style you choose.'],
+    // dissertation
+    t_ack: ['Acknowledgement', 'Thank your guide, co-guide, head of department, faculty, colleagues, participants and family.'],
+    t_abbr: ['List of abbreviations', 'One per line, abbreviation then a dash and the full form, for example: BMI – Body mass index'],
+    t_abstract: ['Abstract', 'Structured, 250–350 words: background, aims, methods, results with key numbers, conclusion. Put 3–6 keywords on the last line.'],
+    t_intro: ['Introduction', 'Background, size of the problem (global, India, local), the gap in knowledge, and why this study is needed. End with the research question.'],
+    t_aims: ['Aims and objectives', 'Write the aim, then the objectives exactly as approved in your synopsis, one per line (1. 2. 3.).'],
+    t_rol: ['Review of literature', 'Organise under subheadings (start a line with ## for a subheading). Cite every source with the Cite button.'],
+    t_methods: ['Materials and methods', 'Study design, setting, duration, population, inclusion and exclusion criteria, sample size with formula and inputs, sampling, tools, variables and definitions, statistical analysis, ethics committee approval number and date.'],
+    t_results: ['Results', 'Follow your objectives in order. Paste tables copied from Study Data (they keep their columns). Number every table and figure, e.g. "Table 3: …".'],
+    t_discussion: ['Discussion', 'Main findings, comparison with other studies (cite them), possible explanations, strengths, and what the results mean in practice.'],
+    t_summary: ['Summary', 'One to two pages restating the aim, methods, key results and conclusion.'],
+    t_conclusion: ['Conclusion', 'Answer each objective in one or two sentences.'],
+    t_limit: ['Limitations', 'Honest limits of design, sample, measurement and generalisability.'],
+    t_recommend: ['Recommendations', 'For practice, policy and future research, based on your findings.'],
+    t_bib: ['Bibliography', 'Built automatically from the citations in your text, in the style you choose.'],
+    t_annex: ['Annexures', 'List each annexure: ethics committee approval, participant information sheet, informed consent form, proforma, master chart key. Attach the documents when binding.']
+  };
+  var THESIS = ['t_ack', 't_abbr', 't_abstract', 't_intro', 't_aims', 't_rol', 't_methods', 't_results', 't_discussion', 't_summary', 't_conclusion', 't_limit', 't_recommend', 't_bib', 't_annex'];
+  var FRONT = { t_ack: 1, t_abbr: 1, t_abstract: 1 };
+  var AUTO = { bib: 1, t_bib: 1 };
   var CHECK = {
-    STROBE: ['Observational studies (cohort, case-control, cross-sectional)', ['Design named in the title or abstract', 'Background and objectives stated', 'Setting, locations and dates of recruitment and data collection', 'Eligibility criteria and how participants were selected', 'All variables clearly defined (outcomes, exposures, confounders)', 'Data sources and measurement methods', 'Efforts to reduce bias', 'How the sample size was reached', 'Statistical methods, including handling of missing data', 'Numbers at each stage of the study (a flow diagram helps)', 'Characteristics of participants', 'Main results with confidence intervals', 'Limitations discussed', 'Generalisability discussed', 'Funding stated']],
-    CONSORT: ['Randomised trials', ['"Randomised" in the title', 'Trial design and allocation ratio', 'Eligibility criteria and settings', 'Interventions described in enough detail to repeat', 'Pre-specified primary and secondary outcomes', 'How sample size was determined', 'How the random sequence was generated', 'How allocation was concealed', 'Who was blinded', 'Participant flow diagram with numbers at each stage', 'Baseline characteristics table', 'Results for each outcome with effect size and confidence interval', 'Harms reported', 'Trial registration number', 'Protocol and funding stated']],
-    PRISMA: ['Systematic reviews and meta-analyses', ['Identified as a systematic review in the title', 'Objectives stated clearly', 'Eligibility criteria', 'All information sources and the date last searched', 'Full search strategy for at least one database', 'Selection process (how many reviewers, independently or not)', 'Data collection process', 'Risk-of-bias assessment method', 'Synthesis methods', 'Flow diagram of records screened and included', 'Characteristics of included studies', 'Risk of bias in each study', 'Results of syntheses with confidence intervals', 'Certainty of evidence', 'Registration and protocol']],
-    STARD: ['Test accuracy studies', ['Identified as an accuracy study in the title or abstract', 'Study objectives and hypotheses', 'Whether data collection was planned before (prospective) or after (retrospective)', 'Eligibility criteria and setting', 'Index test described in enough detail to repeat', 'Reference standard described, with its rationale', 'Cut-offs stated and whether they were pre-specified', 'Whether readers of each test were blinded to the other', 'Flow of participants with a diagram', 'Cross-tabulation of index test against reference standard', 'Sensitivity, specificity and confidence intervals', 'Indeterminate results and missing data reported', 'Limitations and intended use of the test']],
-    CARE: ['Case reports', ['"Case report" in the title', 'Short abstract: background, case summary, conclusion', 'What is new or important about this case', 'Relevant background information about the person', 'Timeline of key events', 'Assessments and their results', 'Actions taken and why', 'Follow-up and outcomes', 'Strengths and limitations of the report', 'Main take-away lessons', 'Consent obtained']],
-    SRQR: ['Qualitative research', ['Qualitative approach named (e.g. phenomenology, grounded theory)', 'Researcher characteristics and reflexivity', 'Context and setting', 'Sampling strategy and why', 'Ethics approval and consent', 'Data collection methods and instruments', 'Data processing and analysis', 'Techniques to improve trustworthiness', 'Themes supported by quotations', 'Links to earlier work and theory', 'Limitations']]
+    STROBE: ['Observational studies (cohort, case-control, cross-sectional)', ['Design named in the title or abstract', 'Background and objectives stated', 'Setting, locations and dates of recruitment and data collection', 'Eligibility criteria and how participants were selected', 'All outcomes, exposures and confounders defined', 'How the sample size was arrived at', 'Statistical methods, including handling of missing data', 'Number of participants at each stage, with reasons for non-participation', 'Main results with 95% confidence intervals', 'Limitations discussed, including bias', 'Funding source stated']],
+    CONSORT: ['Randomised trials', ['"Randomised" in the title', 'Trial design and allocation ratio', 'Eligibility criteria and settings', 'Interventions described in enough detail to repeat', 'Pre-specified primary and secondary outcomes', 'Sample size calculation', 'Random sequence generation and allocation concealment', 'Who was blinded', 'Participant flow diagram', 'Results for each group with effect size and 95% CI', 'Harms reported', 'Trial registration number', 'Protocol access and funding']],
+    PRISMA: ['Systematic reviews and meta-analyses', ['Identified as a systematic review in the title', 'Objectives stated clearly', 'Eligibility criteria', 'All information sources and the date last searched', 'Full search strategy for at least one database', 'Selection and data collection process', 'Risk of bias assessment method', 'Synthesis methods', 'PRISMA flow diagram', 'Characteristics and risk of bias of included studies', 'Results of syntheses', 'Registration and protocol']],
+    STARD: ['Test accuracy studies', ['Identified as an accuracy study in the title or abstract', 'Study objectives and hypotheses', 'Whether data collection was planned before (prospective) or after (retrospective)', 'Eligibility criteria and setting', 'Index test and reference standard described', 'Cut-offs pre-specified or not', 'Sample size', 'Flow of participants with a diagram', 'Cross-tabulation of index test by reference standard', 'Sensitivity, specificity with 95% CI', 'Adverse events from testing']],
+    CARE: ['Case reports', ['"Case report" in the title', 'Short abstract: background, case summary, conclusion', 'What is new or important about this case', 'Relevant background information about the person', 'Timeline of events', 'Diagnostic assessment and reasoning', 'Treatment and changes', 'Follow-up and outcomes', 'Discussion with strengths and limitations', 'Patient perspective, if possible', 'Informed consent']],
+    SRQR: ['Qualitative research', ['Qualitative approach named (e.g. phenomenology, grounded theory)', 'Researcher characteristics and reflexivity', 'Context and setting', 'Sampling strategy and why', 'Ethics approval and consent', 'Data collection methods', 'Data processing and analysis', 'Techniques to enhance trustworthiness', 'Synthesis and interpretation with quotations', 'Limitations']]
   };
 
-  function save() { HSL.save(KEY, DB); }
-  function get(id) { return DB.items.filter(function (x) { return x.id === id; })[0]; }
-  function wc(t) { t = (t || '').trim(); return t ? t.split(/\s+/).length : 0; }
-  function go(id) { cur = id; render(); window.scrollTo(0, 0); }
-  window.MS = { go: go };
+  /* certificate templates (wording varies by university — every one is editable) */
+  function tpv(d, k, alt) { var v = ((d.tp || {})[k] || '').trim(); return v || alt; }
+  var CERTS = [
+    ['decl', 'Declaration by the candidate', function (d) {
+      return 'I hereby declare that this dissertation entitled "' + tpv(d, 'title', '[title]') + '" is a bonafide and genuine research work carried out by me under the guidance of ' +
+        tpv(d, 'guide', '[guide]') + ', ' + tpv(d, 'guideDesig', '[designation]') + ', Department of ' + tpv(d, 'dept', '[department]') + ', ' + tpv(d, 'institution', '[institution]') + '.\n\n' +
+        'This work has not been submitted by me, in part or full, to any other university for the award of any degree or diploma.\n\nDate:\nPlace: ' + tpv(d, 'place', '') + '\n\n' + tpv(d, 'candidate', '[name of candidate]') + '\n(Signature of the candidate)';
+    }],
+    ['guide', 'Certificate by the guide', function (d) {
+      return 'This is to certify that the dissertation entitled "' + tpv(d, 'title', '[title]') + '" is a bonafide research work done by ' + tpv(d, 'candidate', '[candidate]') +
+        ' in partial fulfilment of the requirement for the degree of ' + tpv(d, 'degree', '[degree]') + ' in ' + tpv(d, 'subject', '[subject]') + '.\n\nDate:\nPlace: ' + tpv(d, 'place', '') + '\n\n' +
+        tpv(d, 'guide', '[guide]') + '\n' + tpv(d, 'guideDesig', '[designation]') + '\nDepartment of ' + tpv(d, 'dept', '[department]') + '\n' + tpv(d, 'institution', '[institution]');
+    }],
+    ['coguide', 'Certificate by the co-guide', function (d) {
+      return 'This is to certify that the dissertation entitled "' + tpv(d, 'title', '[title]') + '" is a bonafide research work done by ' + tpv(d, 'candidate', '[candidate]') +
+        ' in partial fulfilment of the requirement for the degree of ' + tpv(d, 'degree', '[degree]') + ' in ' + tpv(d, 'subject', '[subject]') + '.\n\nDate:\nPlace: ' + tpv(d, 'place', '') + '\n\n' +
+        tpv(d, 'coguide', '[co-guide]') + '\n' + tpv(d, 'coguideDesig', '[designation]');
+    }],
+    ['hod', 'Endorsement by the head of department and head of institution', function (d) {
+      return 'This is to certify that the dissertation entitled "' + tpv(d, 'title', '[title]') + '" is a bonafide research work done by ' + tpv(d, 'candidate', '[candidate]') +
+        ' under the guidance of ' + tpv(d, 'guide', '[guide]') + ', ' + tpv(d, 'guideDesig', '[designation]') + ', Department of ' + tpv(d, 'dept', '[department]') + '.\n\n' +
+        'Seal and signature of the head of department\t\tSeal and signature of the head of institution\n' + tpv(d, 'hod', '[name]') + '\t\t\t\t' + tpv(d, 'principal', '[name]') + '\n\nDate:\nPlace: ' + tpv(d, 'place', '');
+    }],
+    ['copy', 'Copyright declaration by the candidate', function (d) {
+      return 'I hereby declare that ' + tpv(d, 'university', '[university]') + ' shall have the rights to preserve, use and disseminate this dissertation in print or electronic format for academic and research purposes.\n\nDate:\nPlace: ' +
+        tpv(d, 'place', '') + '\n\n' + tpv(d, 'candidate', '[name of candidate]') + '\n(Signature of the candidate)';
+    }]
+  ];
 
-  function render() {
-    var m = cur ? get(cur) : null;
-    $('app').innerHTML = m ? editor(m) : list();
-    bind(m);
+  /* ================================================================== data */
+  function save() { HSL.save(KEY, DB); }
+  function saveLib() { if (!HSRef.save(LIB)) HSL.toast('Could not save — the device may be out of space.'); }
+  function get(id) { return DB.items.filter(function (x) { return x.id === id; })[0]; }
+  function secName(k) { return (SEC[k] || ['Section'])[0]; }
+  function newDoc(kind, type) {
+    var d = { id: HSL.uid(), v: 2, kind: kind, type: type || 'original', style: 'vancouver', title: '', tp: {}, certs: {}, certOn: { decl: 1, guide: 1, hod: 1, copy: 1 },
+      sections: [], extra: [], ticks: {}, check: '', exp: { font: 'Times New Roman', size: 12, line: kind === 'thesis' ? 1.5 : 2, binding: kind === 'thesis', toc: kind === 'thesis' },
+      created: Date.now(), updated: Date.now() };
+    var keys = kind === 'thesis' ? THESIS : ARTICLE[d.type][3];
+    d.sections = keys.map(function (k) { return { id: HSL.uid(), k: k, name: secName(k), text: '' }; });
+    if (kind === 'article') { d.limit = ARTICLE[d.type][1]; d.alimit = ARTICLE[d.type][2]; }
+    return d;
   }
-  function list() {
-    var h = '<div class="sec"><h3>Your manuscripts<button class="btn sm" id="newM">+ New</button></h3>';
-    if (!DB.items.length) h += '<div class="empty">Write section by section with a guide for each part, live word counts against the journal\'s limit, and a reporting checklist to tick off before you submit.</div>';
+  /* Drafts from the old Manuscript Helper become articles; their typed references go into the library. */
+  function migrate() {
+    var changed = false;
+    DB.items.forEach(function (m, idx) {
+      if (m.v === 2) return;
+      var d = newDoc('article', ARTICLE[m.type] ? m.type : 'original');
+      d.id = m.id; d.created = m.created || Date.now(); d.updated = m.updated || Date.now();
+      d.title = (m.s && m.s.title) || ''; d.limit = m.limit || d.limit; d.alimit = m.alimit || d.alimit; d.check = m.check || ''; d.ticks = m.ticks || {};
+      var map = { abstract: 'abstract', intro: 'intro', methods: 'methods', results: 'results', discussion: 'discussion', conclusion: 'conclusion' };
+      d.sections.forEach(function (s) { var old = Object.keys(map).filter(function (o) { return map[o] === s.k; })[0]; if (old && m.s && m.s[old]) s.text = m.s[old]; });
+      if (m.type === 'letter' && m.s) d.sections[0].text = [m.s.intro, m.s.discussion, m.s.conclusion].filter(Boolean).join('\n\n');
+      if (m.s && (m.s.refs || '').trim()) {
+        var res = HSRef.addMany(LIB, HSRef.fromLines(m.s.refs));
+        d.extra = res.added.concat(res.dup).map(function (r) { return r.id; });
+      }
+      DB.items[idx] = d; changed = true;
+    });
+    if (changed) { save(); saveLib(); }
+  }
+
+  /* ================================================================== text → blocks (shared by preview, print and Word) */
+  var EMPH = /(\*\*[^*]+\*\*|\*[^*\s][^*]*\*|_[^_\s][^_]*_)/g;
+  function emph(runs) {
+    var out = [];
+    runs.forEach(function (r) {
+      if (r.sup || r.b) { out.push(r); return; }
+      String(r.t).split(EMPH).forEach(function (p) {
+        if (!p) return;
+        if (/^\*\*.+\*\*$/.test(p)) out.push({ t: p.slice(2, -2), b: true, i: r.i });
+        else if (/^(\*|_).+(\*|_)$/.test(p) && p.length > 2) out.push({ t: p.slice(1, -1), i: true });
+        else out.push({ t: p, i: r.i });
+      });
+    });
+    return out;
+  }
+  /** Sections in the order they are printed (front matter first in a dissertation). */
+  function ordered(d) {
+    if (d.kind !== 'thesis') return d.sections.slice();
+    return d.sections.filter(function (s) { return FRONT[s.k]; }).concat(d.sections.filter(function (s) { return !FRONT[s.k]; }));
+  }
+  /** Numbers every table and figure by where it first appears — moving paragraphs renumbers them. */
+  function numbering(d) {
+    var num = {}, tables = [], figs = [];
+    ordered(d).forEach(function (s) {
+      String(s.text || '').split('\n').forEach(function (l) {
+        var m = l.match(FIGLINE); if (!m || num[m[2]]) return;
+        var it = MEDIA.items[m[2]]; if (!it) return;
+        var list = it.kind === 'figure' ? figs : tables;
+        list.push({ id: m[2], n: list.length + 1, caption: it.caption || '', item: it, sid: s.id });
+        num[m[2]] = (it.kind === 'figure' ? 'Figure ' : 'Table ') + list.length;
+      });
+    });
+    return { num: num, tables: tables, figs: figs };
+  }
+  /** One section's text → list of blocks. ctx = HSRef.prepare(...) result */
+  function textBlocks(text, ctx, nb) {
+    var lines = String(text || '').replace(/\r/g, '').split('\n'), out = [], i = 0;
+    nb = nb || { num: {} };
+    function R(s) {
+      s = s.replace(XREF, function (_, id) { return nb.num[id] || (MEDIA.items[id] ? (MEDIA.items[id].kind === 'figure' ? 'Figure ?' : 'Table ?') : '[?' + id + '?]'); });
+      return emph(ctx.runs(s));
+    }
+    while (i < lines.length) {
+      var L = lines[i], t = L.trim();
+      if (!t) { i++; continue; }
+      var fm = t.match(FIGLINE);
+      if (fm) {
+        var it = MEDIA.items[fm[2]], lab = nb.num[fm[2]] || fm[1];
+        if (!it) out.push({ type: 'p', runs: [{ t: '[' + fm[1] + ' missing — it was deleted]', b: true }] });
+        else if (it.kind === 'figure') {
+          out.push({ type: 'image', data: it.img, w: it.w, h: it.h, widthPct: it.width || 100 });
+          out.push({ type: 'p', style: 'FigureCaption', runs: [{ t: lab + ': ', b: true }, { t: it.caption || '', b: true }] });
+          if ((it.note || '').trim()) out.push({ type: 'p', style: 'TableNote', align: 'center', runs: emph([{ t: it.note }]) });
+        } else {
+          out.push({ type: 'p', style: 'TableCaption', runs: [{ t: lab + ': ', b: true }, { t: it.caption || '', b: true }], keepNext: true });
+          out.push({ type: 'table', rows: it.rows || [], header: it.header !== false, boldRows: it.boldRows || [] });
+          if ((it.note || '').trim()) out.push({ type: 'p', style: 'TableNote', runs: emph([{ t: it.note }]) });
+        }
+        i++; continue;
+      }
+      if (L.indexOf('\t') >= 0) {           // rows pasted from a spreadsheet or Study Data
+        var rows = [];
+        while (i < lines.length && lines[i].indexOf('\t') >= 0) { rows.push(lines[i].split('\t').map(function (c) { return c.trim(); })); i++; }
+        out.push({ type: 'table', rows: rows, header: true });
+        continue;
+      }
+      var m;
+      if ((m = t.match(/^(#{2,3})\s+(.*)$/))) out.push({ type: 'p', style: m[1].length === 2 ? 'Heading2' : 'Heading3', runs: R(m[2]), keepNext: true });
+      else if ((m = t.match(/^[-•*]\s+(.*)$/))) out.push({ type: 'bullet', runs: R(m[1]) });
+      else if ((m = t.match(/^(\d{1,2}[.)])\s+(.*)$/))) out.push({ type: 'number', n: m[1], runs: R(m[2]) });
+      else if (/^(Table|Figure|Fig\.|Graph|Chart)\s*\d+/i.test(t)) out.push({ type: 'p', runs: R(t).map(function (r) { return Object.assign({}, r, { b: true }); }), keepNext: true, align: 'left' });
+      else out.push({ type: 'p', runs: R(t) });
+      i++;
+    }
+    return out;
+  }
+  function H1(text, d, opt) { return { type: 'p', style: 'Heading1', runs: [{ t: d.kind === 'thesis' ? text.toUpperCase() : text }], keepNext: true, pageBreakBefore: !!(opt && opt.newPage) }; }
+  function C(text, extra) { return Object.assign({ type: 'p', align: 'center', runs: [{ t: text }] }, extra || {}); }
+  function bibBlocks(d, ctx) {
+    var out = [];
+    ctx.list.forEach(function (r, i) {
+      var runs = ctx.entry(r);
+      out.push(ctx.style.numeric ? { type: 'p', style: 'Bib', runs: [{ t: (i + 1) + '.\t' }].concat(runs) } : { type: 'p', style: 'Bib', runs: runs });
+    });
+    if (!out.length) out.push({ type: 'p', runs: [{ t: 'No references cited yet.', i: true }] });
+    return out;
+  }
+  function citeCtx(d) {
+    return HSRef.prepare(d.sections.map(function (s) { return s.text; }), LIB, d.style || 'vancouver', { extra: d.extra || [], supVanc: !!(d.exp || {}).supVanc });
+  }
+  /** The whole document as blocks, in binding order. */
+  function docBlocks(d) {
+    var ctx = citeCtx(d), nb = numbering(d), B = [], tp = d.tp || {}, first = true;
+    function newPage() { if (!first) B.push({ type: 'pagebreak' }); first = false; }
+    if (d.kind === 'thesis') {
+      // title page
+      newPage();
+      B.push(C('DISSERTATION', { spaceAfter: 6 }));
+      B.push({ type: 'p', style: 'Title', runs: [{ t: (tp.title || d.title || 'Title of the dissertation').toUpperCase() }] });
+      B.push(C('Submitted to'));
+      B.push(C(tp.university || '[University]', { runs: [{ t: tp.university || '[University]', b: true }] }));
+      if (tp.uniPlace) B.push(C(tp.uniPlace));
+      B.push(C('in partial fulfilment of the requirements for the degree of', { spaceBefore: 12 }));
+      B.push(C('', { runs: [{ t: (tp.degree || '[Degree]') + (tp.subject ? ' (' + tp.subject + ')' : ''), b: true }] }));
+      B.push(C('By', { spaceBefore: 12 }));
+      B.push(C('', { runs: [{ t: tp.candidate || '[Candidate]', b: true }] }));
+      B.push(C('Under the guidance of', { spaceBefore: 12 }));
+      B.push(C('', { runs: [{ t: tp.guide || '[Guide]', b: true }] }));
+      if (tp.guideDesig) B.push(C(tp.guideDesig));
+      if (tp.coguide) { B.push(C('Co-guide', { spaceBefore: 8 })); B.push(C('', { runs: [{ t: tp.coguide, b: true }] })); if (tp.coguideDesig) B.push(C(tp.coguideDesig)); }
+      B.push(C('Department of ' + (tp.dept || '[Department]'), { spaceBefore: 16 }));
+      B.push(C(tp.institution || '[Institution]'));
+      if (tp.place) B.push(C(tp.place));
+      B.push(C(tp.year || String(new Date().getFullYear())));
+      CERTS.forEach(function (c) {
+        if (c[0] === 'coguide' && !tp.coguide) return;
+        if (!(d.certOn || {})[c[0]]) return;
+        newPage();
+        B.push(C('', { runs: [{ t: c[1].toUpperCase(), b: true }], spaceAfter: 18 }));
+        var txt = ((d.certs || {})[c[0]] || '').trim() || c[2](d);
+        txt.split('\n').forEach(function (l) { B.push({ type: 'p', runs: [{ t: l }], spaceAfter: l.trim() ? 6 : 0 }); });
+      });
+      d.sections.forEach(function (s) {
+        if (!FRONT[s.k]) return;
+        if (!(s.text || '').trim()) return;
+        newPage(); B.push(H1(s.name, d));
+        if (s.k === 't_abbr') {
+          var rows = s.text.split('\n').map(function (l) { var p = l.split(/\s+[–—-]\s+|\t|:\s+/); return [p[0] || '', p.slice(1).join(' – ')]; }).filter(function (r) { return r[0].trim(); });
+          B.push({ type: 'table', rows: rows, header: false });
+        } else B.push.apply(B, textBlocks(s.text, ctx, nb));
+      });
+      if ((d.exp || {}).toc) { newPage(); B.push(H1('Table of contents', d)); B.push({ type: 'toc' }); }
+      if ((d.exp || {}).lists !== false) {
+        if (nb.tables.length) { newPage(); B.push(H1('List of tables', d)); B.push({ type: 'toc', captions: 'Table Caption', items: nb.tables.map(function (x) { return 'Table ' + x.n + ': ' + x.caption; }) }); }
+        if (nb.figs.length) { newPage(); B.push(H1('List of figures', d)); B.push({ type: 'toc', captions: 'Figure Caption', items: nb.figs.map(function (x) { return 'Figure ' + x.n + ': ' + x.caption; }) }); }
+      }
+      d.sections.forEach(function (s) {
+        if (FRONT[s.k]) return;
+        if (AUTO[s.k]) { newPage(); B.push(H1(s.name, d)); B.push.apply(B, bibBlocks(d, ctx)); return; }
+        if (!(s.text || '').trim()) return;
+        newPage(); B.push(H1(s.name, d)); B.push.apply(B, textBlocks(s.text, ctx, nb));
+      });
+    } else {
+      // journal article: title page, then text
+      B.push({ type: 'p', style: 'Title', runs: [{ t: d.title || 'Untitled manuscript' }] });
+      if (tp.running) B.push(C('Running title: ' + tp.running));
+      if ((tp.authors || '').trim()) { B.push({ type: 'p', style: 'Heading3', runs: [{ t: 'Authors' }] }); tp.authors.split('\n').filter(Boolean).forEach(function (l) { B.push({ type: 'p', runs: [{ t: l }], align: 'left', spaceAfter: 2 }); }); }
+      if ((tp.corr || '').trim()) { B.push({ type: 'p', style: 'Heading3', runs: [{ t: 'Corresponding author' }] }); tp.corr.split('\n').forEach(function (l) { B.push({ type: 'p', runs: [{ t: l }], align: 'left', spaceAfter: 2 }); }); }
+      var wc = counts(d);
+      B.push({ type: 'p', runs: [{ t: 'Word count: abstract ' + wc.abstract + '; main text ' + wc.main + '; references ' + ctx.list.length + '.' }], spaceBefore: 12 });
+      ['funding', 'coi', 'ethics'].forEach(function (k) {
+        var lab = { funding: 'Funding', coi: 'Conflicts of interest', ethics: 'Ethics approval' }[k];
+        if ((tp[k] || '').trim()) B.push({ type: 'p', runs: [{ t: lab + ': ', b: true }, { t: tp[k] }] });
+      });
+      first = false;
+      d.sections.forEach(function (s) {
+        if (AUTO[s.k]) { B.push({ type: 'pagebreak' }); B.push(H1(s.name, d)); B.push.apply(B, bibBlocks(d, ctx)); return; }
+        if (!(s.text || '').trim()) return;
+        if (s.k === 'abstract') B.push({ type: 'pagebreak' });
+        if (s.k === 'keywords') { B.push({ type: 'p', runs: [{ t: 'Keywords: ', b: true }].concat(emph(ctx.runs(s.text.replace(/\n+/g, ' ')))) }); return; }
+        B.push(H1(s.name, d)); B.push.apply(B, textBlocks(s.text, ctx, nb));
+      });
+    }
+    return { blocks: B, ctx: ctx, nb: nb };
+  }
+
+  /* ================================================================== blocks → HTML preview */
+  function blocksHTML(B) {
+    var h = '<div class="pv">';
+    B.forEach(function (b) {
+      var inner = b.runs ? HSRef.runsHTML(b.runs).replace(/\[\?([^\]]*)\?\]/g, '<span class="miss">[?$1?]</span>').replace(/\t/g, ' ') : '';
+      if (b.type === 'pagebreak') h += '<div class="pb"></div>';
+      else if (b.type === 'toc') h += b.items ? b.items.map(function (x) { return '<p style="text-align:left">' + esc(x) + '</p>'; }).join('') + '<p class="tiny"><i>Page numbers are added by Word when the file is opened.</i></p>'
+        : '<p><i>The table of contents is filled in by Word: open the file, then right-click here → Update field.</i></p>';
+      else if (b.type === 'image') h += '<div class="c" style="margin:10px 0 4px"><img src="' + b.data + '" alt="" style="max-width:' + (b.widthPct || 100) + '%;height:auto"></div>';
+      else if (b.style === 'TableCaption') h += '<p style="text-align:left;margin:14px 0 4px"><b>' + inner + '</b></p>';
+      else if (b.style === 'FigureCaption') h += '<p class="c" style="margin-bottom:14px">' + inner + '</p>';
+      else if (b.style === 'TableNote') h += '<p style="font-size:12.5px;text-align:' + (b.align === 'center' ? 'center' : 'left') + '">' + inner + '</p>';
+      else if (b.type === 'table') h += '<table>' + b.rows.map(function (r, i) { var hd = (b.header && i === 0) || (b.boldRows || []).indexOf(i) >= 0; return '<tr>' + r.map(function (c) { return (hd ? '<th>' : '<td>') + esc(c) + (hd ? '</th>' : '</td>'); }).join('') + '</tr>'; }).join('') + '</table>';
+      else if (b.type === 'bullet') h += '<p style="padding-left:1.4em;text-indent:-1em">• ' + inner + '</p>';
+      else if (b.type === 'number') h += '<p style="padding-left:1.6em;text-indent:-1.4em">' + esc(b.n) + ' ' + inner + '</p>';
+      else if (b.style === 'Title') h += '<div class="ttl">' + inner + '</div>';
+      else if (b.style === 'Heading1') h += '<h1' + (/[A-Z]{4}/.test(inner) ? ' class="c"' : '') + '>' + inner + '</h1>';
+      else if (b.style === 'Heading2') h += '<h2>' + inner + '</h2>';
+      else if (b.style === 'Heading3') h += '<h3>' + inner + '</h3>';
+      else if (b.style === 'Bib') h += '<div class="bib"><p>' + inner + '</p></div>';
+      else h += '<p' + (b.align === 'center' ? ' class="c"' : '') + '>' + (inner || '&nbsp;') + '</p>';
+    });
+    return h + '</div>';
+  }
+
+  /* ================================================================== counts */
+  function wc(t) { t = String(t || '').replace(/^\s*\[\[(Table|Figure):[^\]]*\]\]\s*$/gm, ' ').replace(XREF, 'Table').replace(HSRef.CITE, ' ').replace(/[#*_•\t]/g, ' ').trim(); return t ? t.split(/\s+/).length : 0; }
+  function counts(d) {
+    var main = 0, abs = 0, all = 0;
+    d.sections.forEach(function (s) {
+      var w = wc(s.text); all += w;
+      if (s.k === 'abstract' || s.k === 't_abstract') abs += w;
+      else if (!AUTO[s.k] && s.k !== 'keywords' && s.k !== 'ack' && s.k !== 'consent' && !FRONT[s.k] && s.k !== 't_annex') main += w;
+    });
+    return { main: main, abstract: abs, all: all };
+  }
+
+  /* ================================================================== overlays */
+  function sheet(title, bodyHtml, footHtml) {
+    closeSheet();
+    var ov = document.createElement('div'); ov.className = 'ov'; ov.id = 'sheet';
+    ov.innerHTML = '<div class="sheet" role="dialog" aria-label="' + esc(title) + '"><div class="hd"><b>' + esc(title) + '</b><button class="ibtn" id="shX" aria-label="Close">✕</button></div>' +
+      '<div class="bd" id="shB">' + bodyHtml + '</div>' + (footHtml ? '<div class="ft" id="shF">' + footHtml + '</div>' : '') + '</div>';
+    document.body.appendChild(ov);
+    ov.addEventListener('click', function (e) { if (e.target === ov) closeSheet(); });
+    $('shX').onclick = closeSheet;
+    return ov;
+  }
+  function closeSheet() { var o = $('sheet'); if (o) o.remove(); }
+  function ask(o) {
+    if (window.HSUI && HSUI.confirm) return HSUI.confirm(o);
+    return Promise.resolve(window.confirm((o.title ? o.title + '\n\n' : '') + (o.message || '')));
+  }
+  function netErr(e) {
+    if (!navigator.onLine) return 'You are offline. Connect to the internet to look up references, or type the reference by hand.';
+    if (e && e.message === 'not-found') return 'Not found. Check the DOI or PMID.';
+    return 'Could not reach the reference service. Try again in a moment, or type the reference by hand.';
+  }
+
+  /* ================================================================== reference library */
+  function refLine(r, style) { return HSRef.preview(r, style || DB.libStyle || 'vancouver'); }
+  function libFilter(q) {
+    q = (q || '').toLowerCase().trim();
+    var items = LIB.items.slice().sort(function (a, b) { return (b.added || 0) - (a.added || 0); });
+    if (!q) return items;
+    return items.filter(function (r) {
+      return (r.key + ' ' + refLine(r, 'vancouver') + ' ' + (r.tags || []).join(' ') + ' ' + (r.notes || '')).toLowerCase().indexOf(q) >= 0;
+    });
+  }
+  function usedIn(r) {
+    var n = 0; DB.items.forEach(function (d) { if (d.sections.some(function (s) { return String(s.text || '').indexOf('@' + r.key) >= 0; })) n++; }); return n;
+  }
+  function libraryPane() {
+    var items = libFilter(libQuery);
+    var h = '<div class="sec"><h3>Reference library <span class="pill">' + LIB.items.length + '</span></h3>' +
+      '<div class="tiny">One library for all your documents. Add references once, cite them anywhere.</div>' +
+      '<div class="actions"><button class="btn sm" data-add="pubmed"><i class="ti-search" aria-hidden="true"></i> Find in PubMed</button>' +
+      '<button class="btn sm" data-add="id">DOI / PMID</button><button class="btn ghost sm" data-add="import">Import or paste</button>' +
+      '<button class="btn ghost sm" data-add="manual">Type it in</button></div>' +
+      '<label for="libQ">Search the library</label><input id="libQ" placeholder="Author, title, journal, year, key or tag" value="' + esc(libQuery) + '" data-novoice>' +
+      '<label>Show references in</label><div class="seg" id="libStyle">' + Object.keys(HSRef.STYLES).map(function (k) {
+        return '<button data-s="' + k + '" class="' + ((DB.libStyle || 'vancouver') === k ? 'on' : '') + '">' + esc(HSRef.STYLES[k].name.split(' (')[0]) + '</button>'; }).join('') + '</div>';
+    if (!LIB.items.length) h += '<div class="empty">No references yet. Search PubMed, paste a DOI or PMID, or import a file from EndNote, Zotero, Mendeley or PubMed (.ris, .bib, .nbib, .txt).</div>';
+    else if (!items.length) h += '<div class="empty">Nothing matches "' + esc(libQuery) + '".</div>';
+    h += '<div id="libList">' + items.slice(0, 300).map(function (r) {
+      var u = usedIn(r);
+      return '<div class="ref"><div class="f">' + HSRef.runsHTML(HSRef.STYLES[DB.libStyle || 'vancouver'].fmt(r, '')) + '</div><div class="m"><span class="key">@' + esc(r.key) + '</span>' +
+        '<span class="pill">' + esc(HSRef.TYPES[r.type] || r.type) + '</span>' + (u ? '<span class="pill">cited in ' + u + '</span>' : '') +
+        (r.tags || []).map(function (t) { return '<span class="pill">' + esc(t) + '</span>'; }).join('') +
+        '<span style="flex:1"></span><button class="ibtn" data-edit="' + r.id + '">Edit</button></div></div>';
+    }).join('') + '</div>';
+    if (items.length > 300) h += '<div class="tiny">Showing 300 of ' + items.length + '. Search to narrow the list.</div>';
+    if (LIB.items.length) h += '<div class="actions"><button class="btn ghost sm" id="libRis">Export all (.ris)</button><button class="btn ghost sm" id="libBib">Export all (.bib)</button></div>' +
+      '<div class="note">.ris opens in EndNote, Zotero and Mendeley; .bib in Zotero, JabRef and LaTeX.</div>';
+    return h + '</div>';
+  }
+  function bindLibrary(root, after) {
+    Array.prototype.forEach.call(root.querySelectorAll('[data-add]'), function (b) { b.onclick = function () { openAdd(b.getAttribute('data-add'), after); }; });
+    Array.prototype.forEach.call(root.querySelectorAll('[data-edit]'), function (b) { b.onclick = function () { editRef(b.getAttribute('data-edit'), after); }; });
+    var q = root.querySelector('#libQ');
+    if (q) q.addEventListener('input', function () {
+      libQuery = q.value; var pos = q.selectionStart; render(); var n = $('libQ'); if (n) { n.focus(); try { n.setSelectionRange(pos, pos); } catch (e) {} }
+    });
+    var st = root.querySelector('#libStyle');
+    if (st) Array.prototype.forEach.call(st.querySelectorAll('button'), function (b) { b.onclick = function () { DB.libStyle = b.getAttribute('data-s'); save(); render(); }; });
+    var ris = root.querySelector('#libRis'), bib = root.querySelector('#libBib');
+    if (ris) ris.onclick = function () { HSL.download('Health-Sentinel-library.ris', HSRef.toRIS(LIB.items), 'application/x-research-info-systems'); };
+    if (bib) bib.onclick = function () { HSL.download('Health-Sentinel-library.bib', HSRef.toBibTeX(LIB.items), 'text/plain'); };
+  }
+  /** Adds references to the library and reports the result. onDone(addedRefs) */
+  function addRefs(refs, onDone) {
+    var res = HSRef.addMany(LIB, refs); saveLib();
+    var msg = res.added.length ? 'Added ' + res.added.length + ' reference' + (res.added.length > 1 ? 's' : '') : '';
+    if (res.dup.length) msg += (msg ? '. ' : '') + res.dup.length + ' already in your library';
+    HSL.toast(msg || 'Nothing to add');
+    if (onDone) onDone(res.added.concat(res.dup));
+  }
+  function openAdd(how, after) {
+    if (how === 'pubmed') return pubmedSheet(after);
+    if (how === 'manual') return editRef(null, after);
+    if (how === 'id') {
+      sheet('Add by DOI or PMID', '<label for="idIn">DOI or PubMed ID (one or many)</label><textarea id="idIn" data-novoice placeholder="10.1056/NEJMoa2034577&#10;33301246" style="min-height:110px"></textarea>' +
+        '<div class="note">Paste as many as you like, separated by spaces or new lines. The details are fetched from Crossref and PubMed (needs internet).</div><div id="idMsg"></div>',
+        '<button class="btn ghost" id="idCancel">Cancel</button><button class="btn" id="idGo">Fetch</button>');
+      $('idCancel').onclick = closeSheet;
+      $('idGo').onclick = function () {
+        var v = $('idIn').value.trim(); if (!v) return;
+        $('idGo').disabled = true; $('idGo').textContent = 'Fetching…';
+        HSRef.fetchIds(v).then(function (res) {
+          if (res.failed.length && !res.refs.length) { $('idMsg').innerHTML = '<div class="err">' + esc(netErr()) + '<br>Not found: ' + esc(res.failed.join(', ')) + '</div>'; $('idGo').disabled = false; $('idGo').textContent = 'Fetch'; return; }
+          closeSheet(); addRefs(res.refs, after);
+          if (res.failed.length) setTimeout(function () { HSL.toast('Not found: ' + res.failed.join(', ')); }, 2300);
+        }, function (e) { $('idMsg').innerHTML = '<div class="err">' + esc(netErr(e)) + '</div>'; $('idGo').disabled = false; $('idGo').textContent = 'Fetch'; });
+      };
+      setTimeout(function () { $('idIn').focus(); }, 50);
+      return;
+    }
+    if (how === 'import') {
+      sheet('Import or paste references',
+        '<div class="guide">Works with exports from <b>EndNote</b> (.ris, .enw, .txt), <b>Zotero, Mendeley</b> (.ris or .bib), <b>PubMed</b> (Save → PubMed format, .nbib/.txt), and <b>Google Scholar</b> (cite → RefMan/BibTeX). ' +
+        'You can also paste a numbered reference list from Word: each line is kept exactly as typed.</div>' +
+        '<label for="impFile">Open a file</label><input type="file" id="impFile">' +
+        '<label for="impTxt">Or paste here</label><textarea id="impTxt" data-novoice style="min-height:160px" placeholder="TY  - JOUR&#10;AU  - …"></textarea><div id="impMsg" class="note"></div>',
+        '<button class="btn ghost" id="impCancel">Cancel</button><button class="btn" id="impGo">Import</button>');
+      $('impCancel').onclick = closeSheet;
+      function preview() {
+        var t = $('impTxt').value, k = HSRef.detect(t);
+        if (!t.trim()) { $('impMsg').textContent = ''; return; }
+        if (k === 'ids') { $('impMsg').textContent = 'These look like DOIs / PMIDs — they will be fetched online.'; return; }
+        var n = HSRef.parse(t).length;
+        $('impMsg').textContent = n + ' reference' + (n === 1 ? '' : 's') + ' found (' + { ris: 'RIS', bibtex: 'BibTeX', medline: 'PubMed / MEDLINE', endnote: 'EndNote', lines: 'one per line, kept as typed' }[k] + ').';
+      }
+      $('impTxt').addEventListener('input', preview);
+      $('impFile').onchange = function () {
+        var f = this.files && this.files[0]; if (!f) return;
+        var rd = new FileReader(); rd.onload = function () { $('impTxt').value = String(rd.result || ''); preview(); }; rd.readAsText(f);
+      };
+      $('impGo').onclick = function () {
+        var t = $('impTxt').value; if (!t.trim()) return;
+        if (HSRef.detect(t) === 'ids') {
+          $('impGo').disabled = true; $('impGo').textContent = 'Fetching…';
+          HSRef.fetchIds(t).then(function (res) { closeSheet(); addRefs(res.refs, after); }, function (e) { $('impMsg').innerHTML = '<span class="err">' + esc(netErr(e)) + '</span>'; $('impGo').disabled = false; $('impGo').textContent = 'Import'; });
+          return;
+        }
+        var refs = HSRef.parse(t);
+        if (!refs.length) { $('impMsg').innerHTML = '<span class="err">No references found in that text.</span>'; return; }
+        closeSheet(); addRefs(refs, after);
+      };
+    }
+  }
+  function pubmedSheet(after) {
+    sheet('Find in PubMed', '<div class="row"><input id="pmQ" placeholder="e.g. zinc probiotics diarrhoea children" data-novoice><button class="btn" id="pmGo" style="flex:none">Search</button></div>' +
+      '<div class="tiny" style="margin-top:6px">Search by words, or paste several PubMed IDs separated by commas (e.g. 33301246, 35123456). Tips: sharma ak[au] for an author, 2020:2025[dp] for years.</div><div id="pmRes"></div>',
+      '<button class="btn ghost" id="pmDone">Done</button><button class="btn" id="pmAdd" disabled>Add selected</button>');
+    var picked = {};
+    function upd() { var n = Object.keys(picked).length; $('pmAdd').disabled = !n; $('pmAdd').textContent = n ? 'Add ' + n + ' selected' : 'Add selected'; }
+    function go() {
+      var q = $('pmQ').value.trim(); if (!q) return;
+      $('pmRes').innerHTML = '<div class="empty">Searching PubMed…</div>';
+      HSRef.searchPubMed(q, 25).then(function (r) {
+        var idq = HSRef.pmidList(q);
+        if (!r.items.length) { $('pmRes').innerHTML = '<div class="empty">' + (idq ? 'None of those PubMed IDs were found.' : 'No results.') + '</div>'; return; }
+        $('pmRes').innerHTML = '<div class="row" style="margin:8px 0;align-items:center"><div class="tiny" style="flex:1">' + (idq ? r.items.length + ' of ' + idq.length + ' PubMed IDs found.' : r.total.toLocaleString() + ' results; the ' + r.items.length + ' most relevant are shown.') +
+          '</div><button class="ibtn" id="pmAll" style="flex:none">Select all</button></div>' + r.items.map(function (x) {
+          var have = LIB.items.some(function (y) { return String(y.pmid) === x.pmid; });
+          return '<label class="pick"><input type="checkbox" data-p="' + x.pmid + '"' + (have ? ' disabled checked' : '') + '><span class="tx"><b>' + esc(x.title) + '</b><br>' +
+            esc(x.authors) + ' · <i>' + esc(x.source) + '</i> ' + esc(x.year) + ' · PMID ' + x.pmid + (have ? ' · <b>in library</b>' : '') + '</span></label>';
+        }).join('');
+        Array.prototype.forEach.call($('pmRes').querySelectorAll('input[data-p]'), function (c) {
+          c.onchange = function () { if (c.checked) picked[c.getAttribute('data-p')] = 1; else delete picked[c.getAttribute('data-p')]; upd(); };
+        });
+        $('pmAll').onclick = function () { Array.prototype.forEach.call($('pmRes').querySelectorAll('input[data-p]:not([disabled])'), function (c) { c.checked = true; picked[c.getAttribute('data-p')] = 1; }); upd(); };
+        if (idq) $('pmAll').onclick();
+      }, function (e) { $('pmRes').innerHTML = '<div class="err">' + esc(netErr(e)) + '</div>'; });
+    }
+    $('pmGo').onclick = go;
+    $('pmQ').addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+    $('pmDone').onclick = closeSheet;
+    $('pmAdd').onclick = function () {
+      $('pmAdd').disabled = true; $('pmAdd').textContent = 'Adding…';
+      HSRef.byPMIDs(Object.keys(picked)).then(function (refs) { closeSheet(); addRefs(refs, after); }, function (e) { HSL.toast(netErr(e)); upd(); });
+    };
+    setTimeout(function () { $('pmQ').focus(); }, 50);
+  }
+  var FIELDS = {
+    article: ['authors', 'title', 'journal', 'journalAbbr', 'year', 'volume', 'issue', 'pages', 'doi', 'pmid', 'url'],
+    book: ['authors', 'title', 'edition', 'place', 'publisher', 'year', 'url'],
+    chapter: ['authors', 'title', 'editors', 'bookTitle', 'edition', 'place', 'publisher', 'year', 'pages', 'doi'],
+    web: ['authors', 'title', 'site', 'publisher', 'place', 'year', 'url', 'accessed'],
+    report: ['authors', 'title', 'place', 'publisher', 'year', 'url', 'accessed'],
+    thesis: ['authors', 'title', 'degree', 'institution', 'place', 'year', 'url'],
+    conference: ['authors', 'title', 'editors', 'bookTitle', 'place', 'publisher', 'year', 'pages', 'doi'],
+    raw: ['text', 'year']
+  };
+  var FL = {
+    authors: ['Authors', 'One per line: Surname, Given names (or an organisation, e.g. World Health Organization)'], editors: ['Editors', 'One per line: Surname, Given names'],
+    title: ['Title', ''], journal: ['Journal (full name)', 'e.g. Indian Journal of Community Medicine'], journalAbbr: ['Journal abbreviation (for Vancouver/AMA)', 'e.g. Indian J Community Med'],
+    year: ['Year', ''], volume: ['Volume', ''], issue: ['Issue', ''], pages: ['Pages or article number', 'e.g. 123-9 or e0251234'], doi: ['DOI', '10.xxxx/…'], pmid: ['PMID', ''],
+    url: ['Web address (URL)', 'https://…'], edition: ['Edition', 'e.g. 3'], place: ['Place of publication', 'e.g. New Delhi'], publisher: ['Publisher / organisation', ''],
+    bookTitle: ['Book or proceedings title', ''], site: ['Website name', 'e.g. World Health Organization'], accessed: ['Date accessed', ''],
+    degree: ['Degree', 'e.g. MD, MS, DNB, PhD'], institution: ['University / institution', ''], text: ['Reference exactly as it should appear', '']
+  };
+  function editRef(id, after) {
+    var r = id ? LIB.items.filter(function (x) { return x.id === id; })[0] : HSRef.blank('article');
+    if (!r) return;
+    var isNew = !id, w = JSON.parse(JSON.stringify(r));
+    function form() {
+      var h = '<label for="rType">Type</label><select id="rType">' + Object.keys(HSRef.TYPES).map(function (k) { return '<option value="' + k + '"' + (w.type === k ? ' selected' : '') + '>' + HSRef.TYPES[k] + '</option>'; }).join('') + '</select>';
+      (FIELDS[w.type] || FIELDS.article).forEach(function (f) {
+        var lab = FL[f] || [f, ''], v;
+        if (f === 'authors' || f === 'editors') v = (w[f] || []).map(function (a) { return a.literal ? '{' + a.literal + '}' : HSRef.nameText(a); }).join('\n');
+        else v = w[f] || '';
+        h += '<label for="rf_' + f + '">' + esc(lab[0]) + '</label>';
+        if (f === 'authors' || f === 'editors' || f === 'text' || f === 'title') h += '<textarea id="rf_' + f + '" data-novoice style="min-height:' + (f === 'title' ? 60 : 90) + 'px" placeholder="' + esc(lab[1]) + '">' + esc(v) + '</textarea>';
+        else h += '<input id="rf_' + f + '" data-novoice ' + (f === 'accessed' ? 'type="date"' : '') + ' placeholder="' + esc(lab[1]) + '" value="' + esc(v) + '">';
+      });
+      h += '<label for="rf_tags">Tags</label><input id="rf_tags" data-novoice placeholder="e.g. Intro, ROL, Discussion" value="' + esc((w.tags || []).join(', ')) + '">' +
+        '<label for="rf_notes">Notes</label><textarea id="rf_notes" style="min-height:60px">' + esc(w.notes || '') + '</textarea>';
+      if (!isNew) h += '<div class="note">Cite key: <span class="key">@' + esc(w.key) + '</span>. Changing the first author or year does not change the key, so existing citations keep working.</div>';
+      h += '<div class="tiny" style="margin-top:10px">Preview (Vancouver):</div><div class="ref"><div class="f" id="rPrev"></div></div>';
+      return h;
+    }
+    function readBack() {
+      var t = $('rType'); if (t) w.type = t.value;
+      (FIELDS[w.type] || FIELDS.article).forEach(function (f) {
+        var el = $('rf_' + f); if (!el) return;
+        if (f === 'authors' || f === 'editors') w[f] = el.value.split('\n').map(HSRef.parseName).filter(Boolean);
+        else w[f] = el.value.trim();
+      });
+      w.tags = ($('rf_tags').value || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean);
+      w.notes = $('rf_notes').value;
+    }
+    function paint() {
+      $('shB').innerHTML = form();
+      $('rType').onchange = function () { readBack(); paint(); };
+      function pv() { readBack(); $('rPrev').innerHTML = HSRef.runsHTML(HSRef.STYLES.vancouver.fmt(w, '')); }
+      Array.prototype.forEach.call($('shB').querySelectorAll('input,textarea'), function (el) { el.addEventListener('input', pv); });
+      pv();
+    }
+    sheet(isNew ? 'New reference' : 'Edit reference', '', (isNew ? '' : '<button class="btn dang" id="rDel">Delete</button>') + '<button class="btn ghost" id="rCancel">Cancel</button><button class="btn" id="rSave">Save</button>');
+    paint();
+    $('rCancel').onclick = closeSheet;
+    $('rSave').onclick = function () {
+      readBack();
+      if (w.type === 'raw' ? !w.text : !w.title) { HSL.toast(w.type === 'raw' ? 'Type the reference first' : 'Give the reference a title'); return; }
+      if (isNew) {
+        var dup = HSRef.findDuplicate(w, LIB);
+        if (dup) { HSL.toast('Already in your library as @' + dup.key); closeSheet(); if (after) after([dup]); return; }
+        LIB.items.push(w); HSRef.assignKey(w, LIB);
+      } else { var at = LIB.items.indexOf(r); LIB.items[at] = w; }
+      saveLib(); closeSheet(); HSL.toast(isNew ? 'Added as @' + w.key : 'Saved');
+      if (after) after(isNew ? [w] : []); else render();
+    };
+    if (!isNew) $('rDel').onclick = function () {
+      var u = usedIn(r);
+      ask({ title: 'Delete this reference?', message: u ? 'It is cited in ' + u + ' document' + (u > 1 ? 's' : '') + '. Those citations will show as [?' + r.key + '?] until you remove them.' : 'It is not cited anywhere.', ok: 'Delete', danger: true })
+        .then(function (yes) {
+          if (!yes) return;
+          var at = LIB.items.indexOf(r); LIB.items.splice(at, 1); saveLib(); closeSheet(); render();
+          HSL.undo('Reference deleted', function () { LIB.items.splice(at, 0, r); saveLib(); render(); });
+        });
+    };
+  }
+
+  /* ================================================================== cite picker */
+  function remember(el) {
+    if (!el) return;
+    lastField = { sid: el.getAttribute('data-s'), start: el.selectionStart, end: el.selectionEnd };
+  }
+  function citeSheet(d, sid, preselect, keepTarget) {
+    var target = keepTarget || (sid ? { sid: sid, start: null, end: null } : lastField);
+    if (!keepTarget && lastField && sid && lastField.sid === sid) target = lastField;
+    if (!target) { HSL.toast('Tap inside a section first, at the place the citation should go.'); return; }
+    var picked = (preselect || []).slice(), q = '';
+    function recent() {
+      // references already cited in this document first, then the rest of the library
+      var inDoc = {}, ctx = citeCtx(d); ctx.list.forEach(function (r, i) { inDoc[r.id] = i + 1; });
+      return libFilter(q).sort(function (a, b) { return (inDoc[a.id] ? -inDoc[a.id] + 1e6 : 0) < (inDoc[b.id] ? -inDoc[b.id] + 1e6 : 0) ? 1 : -1; });
+    }
+    function list() {
+      var items = recent();
+      if (!LIB.items.length) return '<div class="empty">Your library is empty. Add the reference first.</div>';
+      if (!items.length) return '<div class="empty">Nothing matches.</div>';
+      return items.slice(0, 200).map(function (r) {
+        return '<label class="pick"><input type="checkbox" data-r="' + r.id + '"' + (picked.indexOf(r.id) >= 0 ? ' checked' : '') + '><span class="tx"><span class="key">@' + esc(r.key) + '</span> ' +
+          HSRef.runsHTML(HSRef.STYLES.vancouver.fmt(r, '')) + '</span></label>';
+      }).join('');
+    }
+    function bindList() {
+      Array.prototype.forEach.call($('cList').querySelectorAll('input[data-r]'), function (c) {
+        c.onchange = function () { var id = c.getAttribute('data-r'), i = picked.indexOf(id); if (c.checked && i < 0) picked.push(id); if (!c.checked && i >= 0) picked.splice(i, 1); upd(); };
+      });
+    }
+    function upd() { $('cGo').disabled = !picked.length; $('cGo').textContent = picked.length ? 'Insert ' + picked.length + ' citation' + (picked.length > 1 ? 's' : '') : 'Insert'; }
+    sheet('Cite', '<div class="actions" style="margin-top:0"><button class="btn sm" data-add="pubmed">Find in PubMed</button><button class="btn sm" data-add="id">DOI / PMID</button>' +
+      '<button class="btn ghost sm" data-add="import">Import</button><button class="btn ghost sm" data-add="manual">Type it in</button></div>' +
+      '<input id="cQ" placeholder="Search your library" style="margin-top:10px" data-novoice><div id="cList">' + list() + '</div>',
+      '<button class="btn ghost" id="cCancel">Cancel</button><button class="btn" id="cGo" disabled>Insert</button>');
+    bindList(); upd();
+    $('cQ').addEventListener('input', function () { q = this.value; $('cList').innerHTML = list(); bindList(); });
+    $('cCancel').onclick = closeSheet;
+    Array.prototype.forEach.call($('shB').querySelectorAll('[data-add]'), function (b) {
+      b.onclick = function () {
+        openAdd(b.getAttribute('data-add'), function (added) {
+          // come back to the picker with the new references ticked
+          (added || []).forEach(function (r) { if (picked.indexOf(r.id) < 0) picked.push(r.id); });
+          citeSheet(d, target.sid, picked, target);
+        });
+      };
+    });
+    $('cGo').onclick = function () {
+      var keys = picked.map(function (id) { return LIB.items.filter(function (r) { return r.id === id; })[0]; }).filter(Boolean).map(function (r) { return '@' + r.key; });
+      var s = d.sections.filter(function (x) { return x.id === target.sid; })[0]; if (!s) { closeSheet(); return; }
+      var t = s.text || '', a = target.start == null ? t.length : target.start, b = target.end == null ? a : target.end;
+      // the cursor at the start of a new line belongs to the sentence above: cite at its end
+      var tail = t.slice(0, a).match(/\s*\n\s*$/);
+      if (tail && a === b && t.slice(0, a - tail[0].length).trim()) { a = b = a - tail[0].length; }
+      var before = t.slice(0, a), ins = '[' + keys.join('; ') + ']';
+      if (before && !/[\s(]$/.test(before)) ins = ' ' + ins;
+      s.text = before + ins + t.slice(b); d.updated = Date.now(); save();
+      closeSheet(); render();
+      var el = document.querySelector('.sx[data-s="' + s.id + '"]');
+      if (el) { var p = (before + ins).length; el.focus(); try { el.setSelectionRange(p, p); } catch (e) {} lastField = { sid: s.id, start: p, end: p }; }
+      HSL.toast('Cited ' + keys.join(', '));
+    };
+  }
+
+  /* ================================================================== tables & figures */
+  function mediaTarget(d, sid) {
+    var t = lastField && lastField.sid === sid ? lastField : { sid: sid, start: null, end: null };
+    return t;
+  }
+  /** Puts a marker for a new table/figure on its own line at the cursor (or the end of the section). */
+  function insertMarker(d, target, ids) {
+    var s = d.sections.filter(function (x) { return x.id === target.sid; })[0]; if (!s) return;
+    var t = s.text || '', a = target.start == null ? t.length : target.start;
+    // move to the end of the current line so the marker never splits a sentence
+    var eol = t.indexOf('\n', a); if (target.start != null && eol >= 0 && t.slice(a, eol).trim()) a = eol; else if (target.start != null && eol < 0 && t.slice(a).trim()) a = t.length;
+    var before = t.slice(0, a), after = t.slice(a);
+    var lines = ids.map(function (id) { var m = MEDIA.items[id]; return '[[' + (m.kind === 'figure' ? 'Figure' : 'Table') + ':' + id + '|' + String(m.caption || '').replace(/[\]|\n]/g, ' ').slice(0, 40) + ']]'; });
+    var ins = (before && !/\n\n$/.test(before) ? (/\n$/.test(before) ? '\n' : '\n\n') : '') + lines.join('\n\n') + (after && !/^\n/.test(after) ? '\n\n' : '');
+    s.text = before + ins + after; d.updated = Date.now(); save();
+  }
+  function newMedia(d, kind, o) {
+    var id = 'm' + HSL.uid().replace(/[^\w]/g, '').slice(-10);
+    MEDIA.items[id] = Object.assign({ kind: kind, caption: '', note: '', doc: d.id, created: Date.now() }, o || {});
+    return id;
+  }
+  /** Shrinks a picture so the phone's storage is not filled: longest side 1600 px. */
+  function shrinkImage(dataUrl, done, asPng) {
+    var im = new Image();
+    im.onload = function () {
+      var max = 1600, w = im.naturalWidth, h = im.naturalHeight, k = Math.min(1, max / Math.max(w, h));
+      var cv = document.createElement('canvas'); cv.width = Math.round(w * k); cv.height = Math.round(h * k);
+      var g = cv.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, cv.width, cv.height); g.drawImage(im, 0, 0, cv.width, cv.height);
+      var png = asPng || /^data:image\/png/.test(dataUrl);
+      var out = cv.toDataURL(png ? 'image/png' : 'image/jpeg', 0.85);
+      if (png && out.length > 900000) out = cv.toDataURL('image/jpeg', 0.88);   // big photo saved as PNG → JPEG
+      done(out, cv.width, cv.height);
+    };
+    im.onerror = function () { HSL.toast('That file could not be opened as a picture.'); };
+    im.src = dataUrl;
+  }
+  /** Joins several analysis tables into one: same columns line up; each part gets a bold label row. */
+  function combineTables(parts, label) {
+    var rows = [], bold = [], head = null, width = 0;
+    parts.forEach(function (p) { (p.rows || []).forEach(function (r) { width = Math.max(width, r.length); }); });
+    function pad(r) { r = r.slice(); while (r.length < width) r.push(''); return r; }
+    parts.forEach(function (p, pi) {
+      var r = (p.rows || []).map(pad); if (!r.length) return;
+      var h = r[0].join('|');
+      if (head === null) { head = h; rows.push(r[0]); }
+      else if (h !== head) { bold.push(rows.length); rows.push(r[0]); }
+      if (label && p.title) { var lr = pad([p.title]); bold.push(rows.length); rows.push(lr); }
+      r.slice(1).forEach(function (x) { rows.push(x); });
+    });
+    return { rows: rows, boldRows: bold };
+  }
+  function mediaSheet(d, sid) {
+    var target = mediaTarget(d, sid), box = inbox(), sel = [];
+    var nb = numbering(d), placed = nb.tables.concat(nb.figs);
+    function itemsHtml() {
+      if (!box.items.length) return '<div class="empty">Nothing sent yet. In <b>Study Data &amp; Analysis</b>, tap <b>To manuscript</b> under any table or chart; it waits here.</div>';
+      return box.items.slice().reverse().map(function (it) {
+        return '<label class="pick"><input type="checkbox" data-i="' + it.id + '"' + (sel.indexOf(it.id) >= 0 ? ' checked' : '') + '><span class="tx"><b>' + (it.kind === 'figure' ? 'Chart' : 'Table') + ':</b> ' + esc(it.title || 'Untitled') +
+          '<br><span class="tiny">' + esc(it.study || '') + (it.kind === 'table' ? ' · ' + (it.rows || []).length + ' rows' : '') + ' · ' + new Date(it.created).toLocaleString() + '</span></span>' +
+          '<button class="ibtn" data-del="' + it.id + '" aria-label="Remove">✕</button></label>';
+      }).join('');
+    }
+    var h = '<h3 style="margin:4px 0 6px">From Study Data &amp; Analysis</h3><div id="inbx">' + itemsHtml() + '</div>' +
+      '<div class="actions"><button class="btn sm" id="mInsert" disabled>Insert selected</button><button class="btn ghost sm" id="mCombine" disabled>Combine selected tables into one</button></div>' +
+      '<label class="ck" style="border:none"><input type="checkbox" id="mLabel" checked><span>When combining, add each analysis title as a bold row</span></label>' +
+      '<h3 style="margin:16px 0 6px">Something new</h3><div class="actions" style="margin-top:0">' +
+      '<label class="btn ghost sm" style="position:relative;overflow:hidden">Add a picture<input type="file" id="mPic" accept="image/*" style="position:absolute;inset:0;opacity:0"></label>' +
+      '<button class="btn ghost sm" id="mPaste">Paste a table</button><button class="btn ghost sm" id="mBlank">Empty table</button></div>';
+    if (placed.length) h += '<h3 style="margin:16px 0 6px">Mention one in the text</h3><div class="tiny">Inserts "Table 2" or "Figure 1" at the cursor — the number updates by itself.</div>' +
+      placed.map(function (x) { return '<button class="item" style="width:100%;text-align:left;margin-top:6px;font-family:inherit" data-ref="' + x.id + '"><div class="t">' + esc(nb.num[x.id]) + '</div><div class="s">' + esc(x.caption || '') + '</div></button>'; }).join('');
+    sheet('Table or figure', h);
+    function upd() {
+      var tabs = sel.filter(function (id) { var it = box.items.filter(function (x) { return x.id === id; })[0]; return it && it.kind === 'table'; });
+      $('mInsert').disabled = !sel.length; $('mInsert').textContent = sel.length ? 'Insert ' + sel.length + ' selected' : 'Insert selected';
+      $('mCombine').disabled = tabs.length < 2;
+    }
+    function bindInbox() {
+      Array.prototype.forEach.call($('inbx').querySelectorAll('input[data-i]'), function (c) {
+        c.onchange = function () { var id = c.getAttribute('data-i'), i = sel.indexOf(id); if (c.checked && i < 0) sel.push(id); if (!c.checked && i >= 0) sel.splice(i, 1); upd(); };
+      });
+      Array.prototype.forEach.call($('inbx').querySelectorAll('[data-del]'), function (b) {
+        b.onclick = function (e) { e.preventDefault(); var id = b.getAttribute('data-del'); box.items = box.items.filter(function (x) { return x.id !== id; }); sel = sel.filter(function (x) { return x !== id; }); saveInbox(box); $('inbx').innerHTML = itemsHtml(); bindInbox(); upd(); };
+      });
+    }
+    bindInbox(); upd();
+    function take(ids) { box.items = box.items.filter(function (x) { return ids.indexOf(x.id) < 0; }); saveInbox(box); }
+    $('mInsert').onclick = function () {
+      var picked = box.items.filter(function (x) { return sel.indexOf(x.id) >= 0; }), ids = [];
+      picked.forEach(function (it) { ids.push(it.kind === 'figure' ? newMedia(d, 'figure', { caption: it.title || '', img: it.img, w: it.w, h: it.h, width: 100 }) : newMedia(d, 'table', { caption: it.title || '', rows: it.rows || [], header: true, boldRows: [] })); });
+      if (!saveMedia()) { ids.forEach(function (id) { delete MEDIA.items[id]; }); return; }
+      take(sel); insertMarker(d, target, ids); closeSheet(); render(); HSL.toast(ids.length + ' inserted and numbered');
+    };
+    $('mCombine').onclick = function () {
+      var parts = box.items.filter(function (x) { return sel.indexOf(x.id) >= 0 && x.kind === 'table'; });
+      var c = combineTables(parts, $('mLabel').checked);
+      var id = newMedia(d, 'table', { caption: '', rows: c.rows, boldRows: c.boldRows, header: true });
+      tableEditor(d, id, function () { take(parts.map(function (p) { return p.id; })); insertMarker(d, target, [id]); }, true);
+    };
+    $('mPic').onchange = function () {
+      var f = this.files && this.files[0]; if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () { shrinkImage(String(rd.result), function (url, w, hh) { var id = newMedia(d, 'figure', { img: url, w: w, h: hh, width: 100 }); figureEditor(d, id, function () { insertMarker(d, target, [id]); }, true); }); };
+      rd.readAsDataURL(f);
+    };
+    $('mPaste').onclick = function () {
+      sheet('Paste a table', '<div class="guide">Copy the cells in Excel, Google Sheets, Word or Study Data, then paste them here. Columns are kept.</div><textarea id="pT" data-novoice style="min-height:180px"></textarea>',
+        '<button class="btn ghost" id="pC">Cancel</button><button class="btn" id="pG">Next</button>');
+      $('pC').onclick = closeSheet;
+      $('pG').onclick = function () {
+        var v = $('pT').value.replace(/\r/g, '').split('\n').filter(function (l) { return l.trim(); });
+        if (!v.length) return;
+        var rows = v.map(function (l) { return l.indexOf('\t') >= 0 ? l.split('\t') : l.split(/\s{2,}|,(?=\S)/); });
+        var id = newMedia(d, 'table', { rows: rows, header: true, boldRows: [] });
+        tableEditor(d, id, function () { insertMarker(d, target, [id]); }, true);
+      };
+    };
+    $('mBlank').onclick = function () { var id = newMedia(d, 'table', { rows: [['', '', ''], ['', '', ''], ['', '', '']], header: true, boldRows: [] }); tableEditor(d, id, function () { insertMarker(d, target, [id]); }, true); };
+    Array.prototype.forEach.call(document.querySelectorAll('[data-ref]'), function (b) {
+      b.onclick = function () {
+        var s2 = d.sections.filter(function (x) { return x.id === target.sid; })[0]; if (!s2) return;
+        var t = s2.text || '', a = target.start == null ? t.length : target.start, bb = target.end == null ? a : target.end;
+        var ins = '[#' + b.getAttribute('data-ref') + ']'; if (t.slice(0, a) && !/[\s(]$/.test(t.slice(0, a))) ins = ' ' + ins;
+        if (/^[A-Za-z0-9]/.test(t.slice(bb))) ins += ' ';
+        s2.text = t.slice(0, a) + ins + t.slice(bb); save(); closeSheet(); render(); HSL.toast('Added — it shows as ' + nb.num[b.getAttribute('data-ref')]);
+      };
+    });
+  }
+  /** Edits a table: caption, cells, bold rows, add/remove rows and columns, footnote. */
+  function tableEditor(d, id, onCreate, isNew) {
+    var m = MEDIA.items[id], w = JSON.parse(JSON.stringify(m));
+    w.rows = (w.rows && w.rows.length ? w.rows : [['']]).map(function (r) { return r.slice(); }); w.boldRows = w.boldRows || [];
+    function cols() { return w.rows.reduce(function (a, r) { return Math.max(a, r.length); }, 1); }
+    function grid() {
+      var n = cols();
+      return '<div style="overflow-x:auto;margin-top:8px"><table class="t" style="min-width:' + Math.max(320, n * 110) + 'px"><tr><th></th>' +
+        Array.apply(null, Array(n)).map(function (_, c) { return '<th style="white-space:nowrap">' + String.fromCharCode(65 + (c % 26)) + ' <button class="ibtn" data-dc="' + c + '" aria-label="Delete column" style="height:24px;min-width:24px">✕</button></th>'; }).join('') + '</tr>' +
+        w.rows.map(function (r, ri) {
+          var b = w.boldRows.indexOf(ri) >= 0 || (w.header !== false && ri === 0);
+          return '<tr><td style="white-space:nowrap"><button class="ibtn" data-br="' + ri + '" title="Bold row" style="height:26px;min-width:26px;' + (b ? 'background:var(--teal);color:#fff' : '') + '">B</button> ' +
+            '<button class="ibtn" data-up2="' + ri + '" style="height:26px;min-width:26px"' + (ri ? '' : ' disabled') + '>↑</button> <button class="ibtn" data-dr="' + ri + '" style="height:26px;min-width:26px">✕</button></td>' +
+            Array.apply(null, Array(n)).map(function (_, c) { return '<td style="padding:2px"><input data-cell="' + ri + ',' + c + '" data-novoice value="' + esc(r[c] == null ? '' : r[c]) + '" style="min-height:34px;padding:6px 7px;font-size:13.5px;' + (b ? 'font-weight:800' : '') + '"></td>'; }).join('') + '</tr>';
+        }).join('') + '</table></div>';
+    }
+    function body() {
+      return '<label for="tCap">Caption (title of the table)</label><input id="tCap" value="' + esc(w.caption || '') + '" placeholder="e.g. Socio-demographic profile of the participants (n = 300)">' +
+        '<div class="tiny" style="margin-top:4px">The number ("Table 3:") is added automatically.</div>' +
+        '<label class="ck" style="border:none"><input type="checkbox" id="tHead"' + (w.header !== false ? ' checked' : '') + '><span>First row is the column header</span></label>' +
+        '<div id="tGrid">' + grid() + '</div><div class="actions"><button class="btn ghost sm" id="tAddR">＋ Row</button><button class="btn ghost sm" id="tAddC">＋ Column</button></div>' +
+        '<label for="tNote">Footnote (optional)</label><textarea id="tNote" style="min-height:60px" placeholder="e.g. Values are n (%). *Chi-square test; p < 0.05 significant.">' + esc(w.note || '') + '</textarea>';
+    }
+    function readCells() {
+      Array.prototype.forEach.call(document.querySelectorAll('[data-cell]'), function (el) { var p = el.getAttribute('data-cell').split(','); w.rows[+p[0]][+p[1]] = el.value; });
+      w.caption = $('tCap').value; w.note = $('tNote').value; w.header = $('tHead').checked;
+    }
+    function repaint() {
+      readCells(); $('tGrid').innerHTML = grid(); bindGrid();
+    }
+    function bindGrid() {
+      Array.prototype.forEach.call(document.querySelectorAll('[data-dr]'), function (b) { b.onclick = function () { readCells(); var r = +b.getAttribute('data-dr'); w.rows.splice(r, 1); if (!w.rows.length) w.rows.push(['']); w.boldRows = w.boldRows.filter(function (x) { return x !== r; }).map(function (x) { return x > r ? x - 1 : x; }); $('tGrid').innerHTML = grid(); bindGrid(); }; });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-dc]'), function (b) { b.onclick = function () { readCells(); var c = +b.getAttribute('data-dc'); if (cols() < 2) return; w.rows.forEach(function (r) { r.splice(c, 1); }); $('tGrid').innerHTML = grid(); bindGrid(); }; });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-br]'), function (b) { b.onclick = function () { readCells(); var r = +b.getAttribute('data-br'), i = w.boldRows.indexOf(r); if (i >= 0) w.boldRows.splice(i, 1); else w.boldRows.push(r); $('tGrid').innerHTML = grid(); bindGrid(); }; });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-up2]'), function (b) {
+        b.onclick = function () {
+          readCells(); var r = +b.getAttribute('data-up2'); if (!r) return; var t = w.rows[r]; w.rows[r] = w.rows[r - 1]; w.rows[r - 1] = t;
+          w.boldRows = w.boldRows.map(function (x) { return x === r ? r - 1 : x === r - 1 ? r : x; }); $('tGrid').innerHTML = grid(); bindGrid();
+        };
+      });
+    }
+    sheet(isNew ? 'New table' : 'Edit table', body(), (isNew ? '' : '<button class="btn dang" id="tDel">Delete</button>') + '<button class="btn ghost" id="tCancel">Cancel</button><button class="btn" id="tSave">' + (isNew ? 'Insert' : 'Save') + '</button>');
+    bindGrid();
+    $('tAddR').onclick = function () { readCells(); w.rows.push(Array(cols()).join('|').split('|').map(function () { return ''; })); $('tGrid').innerHTML = grid(); bindGrid(); };
+    $('tAddC').onclick = function () { readCells(); var n = cols(); w.rows.forEach(function (r) { while (r.length < n) r.push(''); r.push(''); }); $('tGrid').innerHTML = grid(); bindGrid(); };
+    $('tCancel').onclick = function () { if (isNew) delete MEDIA.items[id]; closeSheet(); };
+    $('tSave').onclick = function () {
+      readCells();
+      if (!w.caption.trim()) { HSL.toast('Give the table a caption'); $('tCap').focus(); return; }
+      MEDIA.items[id] = w; if (!saveMedia()) return;
+      if (isNew && onCreate) onCreate();
+      closeSheet(); render(); HSL.toast(isNew ? 'Table inserted and numbered' : 'Saved');
+    };
+    if (!isNew) $('tDel').onclick = function () { removeMedia(d, id); };
+  }
+  function figureEditor(d, id, onCreate, isNew) {
+    var m = MEDIA.items[id], w = JSON.parse(JSON.stringify(m));
+    var body = '<div class="pv" style="padding:8px;text-align:center"><img id="fImg" src="' + w.img + '" alt="" style="max-width:' + (w.width || 100) + '%;height:auto"></div>' +
+      '<label for="fCap">Caption</label><input id="fCap" value="' + esc(w.caption || '') + '" placeholder="e.g. Distribution of anaemia by age group">' +
+      '<div class="tiny" style="margin-top:4px">The number ("Figure 2:") is added automatically, below the picture.</div>' +
+      '<label>Width on the page</label><div class="seg" id="fW">' + [50, 75, 100].map(function (p) { return '<button data-w="' + p + '" class="' + ((w.width || 100) === p ? 'on' : '') + '">' + p + '%</button>'; }).join('') + '</div>' +
+      '<label for="fNote">Note (optional)</label><textarea id="fNote" style="min-height:60px" placeholder="e.g. Source: field survey, 2026">' + esc(w.note || '') + '</textarea>' +
+      '<div class="actions"><label class="btn ghost sm" style="position:relative;overflow:hidden">Replace picture<input type="file" id="fNew" accept="image/*" style="position:absolute;inset:0;opacity:0"></label></div>';
+    sheet(isNew ? 'New figure' : 'Edit figure', body, (isNew ? '' : '<button class="btn dang" id="fDel">Delete</button>') + '<button class="btn ghost" id="fCancel">Cancel</button><button class="btn" id="fSave">' + (isNew ? 'Insert' : 'Save') + '</button>');
+    Array.prototype.forEach.call($('fW').querySelectorAll('button'), function (b) {
+      b.onclick = function () { w.width = +b.getAttribute('data-w'); Array.prototype.forEach.call($('fW').querySelectorAll('button'), function (x) { x.className = x === b ? 'on' : ''; }); $('fImg').style.maxWidth = w.width + '%'; };
+    });
+    $('fNew').onchange = function () {
+      var f = this.files && this.files[0]; if (!f) return; var rd = new FileReader();
+      rd.onload = function () { shrinkImage(String(rd.result), function (url, ww, hh) { w.img = url; w.w = ww; w.h = hh; $('fImg').src = url; }); }; rd.readAsDataURL(f);
+    };
+    $('fCancel').onclick = function () { if (isNew) delete MEDIA.items[id]; closeSheet(); };
+    $('fSave').onclick = function () {
+      w.caption = $('fCap').value; w.note = $('fNote').value;
+      if (!w.caption.trim()) { HSL.toast('Give the figure a caption'); $('fCap').focus(); return; }
+      MEDIA.items[id] = w; if (!saveMedia()) return;
+      if (isNew && onCreate) onCreate();
+      closeSheet(); render(); HSL.toast(isNew ? 'Figure inserted and numbered' : 'Saved');
+    };
+    if (!isNew) $('fDel').onclick = function () { removeMedia(d, id); };
+  }
+  function removeMedia(d, id) {
+    var m = MEDIA.items[id];
+    ask({ title: 'Delete this ' + (m.kind === 'figure' ? 'figure' : 'table') + '?', message: 'It is removed from the text, and the others are renumbered.', ok: 'Delete', danger: true }).then(function (y) {
+      if (!y) return;
+      var keep = d.sections.map(function (s) { return s.text; });
+      d.sections.forEach(function (s) { s.text = String(s.text || '').split('\n').filter(function (l) { var mm = l.match(FIGLINE); return !(mm && mm[2] === id); }).join('\n').replace(/\n{3,}/g, '\n\n'); });
+      delete MEDIA.items[id]; saveMedia(); save(); closeSheet(); render();
+      HSL.undo('Deleted', function () { MEDIA.items[id] = m; saveMedia(); d.sections.forEach(function (s, i) { s.text = keep[i]; }); save(); render(); });
+    });
+  }
+  function mediaPane(d) {
+    var nb = numbering(d), all = nb.tables.concat(nb.figs), box = inbox();
+    var h = '<div class="sec"><h3>Tables and figures</h3><div class="tiny">Numbered in the order they appear. Move a paragraph or a table and every number — and every "see Table 2" in the text — updates.</div>';
+    if (box.items.length) h += '<div class="note">' + box.items.length + ' item' + (box.items.length > 1 ? 's' : '') + ' from Study Data waiting to be inserted. In a chapter, put the cursor where it belongs and tap <b>＋ Table / figure</b>.</div>';
+    if (!all.length) h += '<div class="empty">None yet. In any chapter, tap <b>＋ Table / figure</b> to add a table or chart from Study Data, a picture, or a table you paste or type.</div>';
+    [['Tables', nb.tables, 'Table'], ['Figures', nb.figs, 'Figure']].forEach(function (g) {
+      if (!g[1].length) return;
+      h += '<h3 style="margin-top:14px">' + g[0] + '</h3>';
+      g[1].forEach(function (x) {
+        var sec = d.sections.filter(function (s) { return s.id === x.sid; })[0];
+        h += '<div class="ref"><div class="f"><b>' + g[2] + ' ' + x.n + ':</b> ' + esc(x.caption || '(no caption)') + '</div>' +
+          (x.item.kind === 'figure' ? '<img src="' + x.item.img + '" alt="" style="max-width:120px;max-height:80px;margin-top:6px;border:1px solid var(--line);border-radius:6px">' : '<div class="tiny">' + (x.item.rows || []).length + ' rows × ' + ((x.item.rows || [])[0] || []).length + ' columns</div>') +
+          '<div class="m"><span class="pill">' + esc(sec ? sec.name : '') + '</span><span style="flex:1"></span><button class="ibtn" data-med="' + x.id + '">Edit</button></div></div>';
+      });
+    });
+    return h + '</div>';
+  }
+
+  /* ================================================================== list view */
+  function listView() {
+    var h = '<div class="tabs"><button class="tab' + (listTab === 'docs' ? ' on' : '') + '" data-lt="docs">Documents</button>' +
+      '<button class="tab' + (listTab === 'lib' ? ' on' : '') + '" data-lt="lib">Reference library (' + LIB.items.length + ')</button></div>';
+    if (listTab === 'lib') return h + libraryPane();
+    h += '<div class="sec"><h3>Your documents</h3><div class="actions" style="margin-top:0">' +
+      '<button class="btn" id="newThesis"><i class="ti-school" aria-hidden="true"></i> New dissertation</button><button class="btn ghost" id="newArt">New journal article</button></div>';
+    if (!DB.items.length) h += '<div class="empty" style="margin-top:8px">Write your MD/MS/DNB dissertation or a journal paper chapter by chapter. Cite from your reference library as you type — numbering, the reference list and the style (Vancouver, APA, Harvard, AMA) are done for you. Export to Word or PDF with the title page and certificates.</div>';
     else {
-      h += '<div class="list">';
-      DB.items.slice().sort(function (a, b) { return b.updated - a.updated; }).forEach(function (m) {
-        var total = mainWords(m);
-        h += '<div class="item" onclick="MS.go(\'' + m.id + '\')"><div class="t">' + esc(m.s.title || 'Untitled manuscript') + '</div><div class="s">' + esc(TYPES[m.type][0]) + ' · ' + total + ' words' + (m.check ? ' · ' + m.check : '') + '</div></div>';
+      h += '<div class="list" style="margin-top:10px">';
+      DB.items.slice().sort(function (a, b) { return b.updated - a.updated; }).forEach(function (d) {
+        var c = counts(d), n = citeCtx(d).list.length;
+        h += '<div class="item" data-open="' + d.id + '"><div class="t">' + esc((d.kind === 'thesis' ? (d.tp || {}).title : d.title) || 'Untitled') + '</div><div class="s">' +
+          esc(d.kind === 'thesis' ? 'Dissertation' : ARTICLE[d.type][0]) + ' · ' + c.all.toLocaleString() + ' words · ' + n + ' references · ' + esc(HSRef.STYLES[d.style].name.split(' (')[0]) + '</div></div>';
       });
       h += '</div>';
     }
     return h + '</div>';
   }
-  function mainWords(m) { return ['intro', 'methods', 'results', 'discussion', 'conclusion'].reduce(function (a, k) { return a + wc(m.s[k]); }, 0); }
+  function bindList() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-lt]'), function (b) { b.onclick = function () { listTab = b.getAttribute('data-lt'); render(); }; });
+    if (listTab === 'lib') { bindLibrary($('app'), function () { render(); }); return; }
+    Array.prototype.forEach.call(document.querySelectorAll('[data-open]'), function (b) { b.onclick = function () { go(b.getAttribute('data-open')); }; });
+    $('newThesis').onclick = function () { var d = newDoc('thesis'); DB.items.push(d); save(); view = 'title'; go(d.id, true); HSL.toast('Start with the title page; the certificates fill themselves in'); };
+    $('newArt').onclick = function () {
+      sheet('New journal article', '<label>What are you writing?</label>' + Object.keys(ARTICLE).map(function (k) {
+        return '<button class="item" style="width:100%;text-align:left;margin-top:8px;font-family:inherit" data-t="' + k + '"><div class="t">' + ARTICLE[k][0] + '</div><div class="s">' +
+          (ARTICLE[k][1] ? 'Usual limit ' + ARTICLE[k][1] + ' words' + (ARTICLE[k][2] ? ', abstract ' + ARTICLE[k][2] : '') : '') + '</div></button>';
+      }).join(''));
+      Array.prototype.forEach.call($('shB').querySelectorAll('[data-t]'), function (b) {
+        b.onclick = function () { var d = newDoc('article', b.getAttribute('data-t')); DB.items.push(d); save(); closeSheet(); go(d.id); };
+      });
+    };
+  }
 
-  function editor(m) {
-    var T = TYPES[m.type], lim = +m.limit || T[1], alim = +m.alimit || T[2];
-    var h = '<div class="crumb"><a onclick="MS.go(null)">All manuscripts</a> › ' + esc(m.s.title || 'Untitled') + '</div>';
-    h += '<div class="sec"><h3>Article type and limits</h3><div class="grid">' +
-      '<div><label>Type</label><select id="mType">' + Object.keys(TYPES).map(function (k) { return '<option value="' + k + '"' + (m.type === k ? ' selected' : '') + '>' + TYPES[k][0] + '</option>'; }).join('') + '</select></div>' +
-      '<div><label>Main text word limit</label><input id="mLim" type="number" value="' + lim + '"></div>' +
-      '<div><label>Abstract word limit</label><input id="mAlim" type="number" value="' + alim + '"></div></div>';
-    var mw = mainWords(m), p = Math.min(100, Math.round(mw / lim * 100));
-    h += '<div class="note"><b id="mwTxt">' + mw + ' of ' + lim + ' words</b> in the main text (introduction to conclusion).</div><div class="bar"><div id="mwBar" style="width:' + p + '%;' + (mw > lim ? 'background:#c0392b' : '') + '"></div></div></div>';
-    SECTIONS.forEach(function (sec) {
-      if (m.type === 'letter' && (sec[0] === 'abstract' || sec[0] === 'methods' || sec[0] === 'results')) return;
-      var w = wc(m.s[sec[0]]), over = sec[0] === 'abstract' && alim && w > alim;
-      h += '<div class="sec"><h3>' + sec[1] + '<span class="wc' + (over ? ' over' : '') + '" id="wc_' + sec[0] + '">' + w + (sec[0] === 'abstract' && alim ? ' / ' + alim : '') + ' words</span></h3>' +
-        '<div class="guide">' + esc(sec[2]) + '</div>' +
-        (sec[0] === 'title' ? '<input class="sx" data-k="title" value="' + esc(m.s.title || '') + '">' : '<textarea class="sx" data-k="' + sec[0] + '" style="min-height:' + (sec[0] === 'refs' ? 110 : 140) + 'px">' + esc(m.s[sec[0]] || '') + '</textarea>') + '</div>';
-    });
-    h += '<div class="sec"><h3>Reporting checklist</h3><label>Which checklist fits your study?</label><select id="mCk"><option value="">— Choose —</option>' +
-      Object.keys(CHECK).map(function (k) { return '<option value="' + k + '"' + (m.check === k ? ' selected' : '') + '>' + k + ' — ' + CHECK[k][0] + '</option>'; }).join('') + '</select>';
-    if (m.check && CHECK[m.check]) {
-      var items = CHECK[m.check][1], done = items.filter(function (_, i) { return (m.ticks || {})[m.check + i]; }).length;
-      h += '<div class="note"><b>' + done + ' of ' + items.length + '</b> ticked. These are short reminders of the main items; download the official checklist from the <a href="https://www.equator-network.org" style="color:#00695C">EQUATOR Network</a> to submit with your paper.</div>';
-      items.forEach(function (it, i) { h += '<label class="ck"><input type="checkbox" class="tk" data-i="' + i + '"' + ((m.ticks || {})[m.check + i] ? ' checked' : '') + '><span>' + esc(it) + '</span></label>'; });
-    }
-    h += '</div>';
-    h += '<div class="sec"><h3>Export</h3><div class="actions" style="margin-top:0"><button class="btn" id="mCopy">Copy all text</button><button class="btn ghost" id="mDl"><i class=ti-download aria-hidden=true></i> Download .txt</button><button class="btn dang" id="mDel">Delete</button></div></div>';
+  /* ================================================================== document view */
+  function docView(d) {
+    var isT = d.kind === 'thesis', c = counts(d), ctx = citeCtx(d);
+    var h = '<div class="crumb"><a id="toList">All documents</a> › ' + esc((isT ? (d.tp || {}).title : d.title) || 'Untitled') + '</div>';
+    var nbm = numbering(d), nMed = nbm.tables.length + nbm.figs.length;
+    var tabs = [['write', isT ? 'Chapters' : 'Sections'], ['title', isT ? 'Title page & certificates' : 'Title page'], ['refs', 'References (' + ctx.list.length + ')'], ['media', 'Tables & figures (' + nMed + ')'], ['check', 'Check & export']];
+    h += '<div class="tabs">' + tabs.map(function (t) { return '<button class="tab' + (view === t[0] ? ' on' : '') + '" data-v="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>';
+    if (view === 'write') h += writePane(d, c, ctx);
+    else if (view === 'title') h += titlePane(d);
+    else if (view === 'refs') h += refsPane(d, ctx);
+    else if (view === 'media') h += mediaPane(d);
+    else h += checkPane(d, c, ctx);
     return h;
   }
-  function asText(m) {
-    var out = [];
-    SECTIONS.forEach(function (s) { var t = (m.s[s[0]] || '').trim(); if (!t) return; out.push(s[0] === 'title' ? t.toUpperCase() : s[1].toUpperCase() + '\n' + t); });
-    return out.join('\n\n');
+  function styleSeg(d) {
+    return '<div class="seg" id="docStyle">' + Object.keys(HSRef.STYLES).map(function (k) {
+      return '<button data-s="' + k + '" class="' + (d.style === k ? 'on' : '') + '">' + esc(HSRef.STYLES[k].name.split(' (')[0]) + '</button>'; }).join('') + '</div>' +
+      '<div class="tiny" style="margin-top:4px">' + esc(HSRef.STYLES[d.style].note) + ' Change it any time; every citation and the list update.</div>';
   }
-  function bind(m) {
-    if (!m) {
-      $('newM').onclick = function () {
-        var n = { id: HSL.uid(), type: 'original', s: {}, ticks: {}, check: '', created: Date.now(), updated: Date.now() };
-        DB.items.push(n); save(); go(n.id);
-      };
-      return;
+  function writePane(d, c, ctx) {
+    var isT = d.kind === 'thesis', h = '';
+    if (!isT) {
+      var lim = +d.limit || 0, p = lim ? Math.min(100, Math.round(c.main / lim * 100)) : 0;
+      h += '<div class="sec"><label for="dTitle" style="margin-top:0">Title</label><textarea id="dTitle" style="min-height:58px" placeholder="What was studied, in whom, and the design">' + esc(d.title || '') + '</textarea>' +
+        '<div class="note"><b>' + c.main + (lim ? ' of ' + lim : '') + ' words</b> in the main text' + (lim ? '' : '') + '.</div>' + (lim ? '<div class="bar"><div style="width:' + p + '%;' + (c.main > lim ? 'background:#c0392b' : '') + '"></div></div>' : '') +
+        '<label>Reference style</label>' + styleSeg(d) + '</div>';
+    } else {
+      h += '<div class="sec"><div class="row"><div><b>' + c.all.toLocaleString() + '</b> words · <b>' + ctx.list.length + '</b> references</div></div><label>Reference style</label>' + styleSeg(d) + '</div>';
     }
-    var T = function () { return TYPES[m.type]; };
-    Array.prototype.forEach.call(document.querySelectorAll('.sx'), function (el) {
-      el.addEventListener('input', function () {
-        var k = el.getAttribute('data-k'); m.s[k] = el.value; m.updated = Date.now();
-        var w = wc(el.value), alim = +m.alimit || T()[2], lim = +m.limit || T()[1], c = $('wc_' + k);
-        if (c) { c.textContent = w + (k === 'abstract' && alim ? ' / ' + alim : '') + ' words'; c.className = 'wc' + (k === 'abstract' && alim && w > alim ? ' over' : ''); }
-        var mw = mainWords(m); $('mwTxt').textContent = mw + ' of ' + lim + ' words';
-        $('mwBar').style.width = Math.min(100, Math.round(mw / lim * 100)) + '%'; $('mwBar').style.background = mw > lim ? '#c0392b' : '';
-        clearTimeout(m._t); m._t = setTimeout(save, 600);
+    if (ctx.missing.length) h += '<div class="warn">Citations with no matching reference: ' + ctx.missing.map(function (k) { return '<span class="key">@' + esc(k) + '</span>'; }).join(' ') + '. Add them to the library or correct the key.</div>';
+    d.sections.forEach(function (s, i) {
+      var g = SEC[s.k], w = wc(s.text), abs = (s.k === 'abstract' || s.k === 't_abstract'), over = abs && d.alimit && w > d.alimit;
+      h += '<div class="sec" id="sec_' + s.id + '"><div class="shead"><input class="nm" data-name="' + s.id + '" value="' + esc(s.name) + '" aria-label="Section name" data-novoice>' +
+        (AUTO[s.k] ? '' : '<span class="wc' + (over ? ' over' : '') + '" id="wc_' + s.id + '">' + w + (abs && d.alimit ? ' / ' + d.alimit : '') + ' words</span>') +
+        '<button class="ibtn" data-up="' + i + '" aria-label="Move up"' + (i ? '' : ' disabled') + '>↑</button><button class="ibtn" data-rm="' + i + '" aria-label="Remove section">✕</button></div>';
+      if (AUTO[s.k]) h += '<div class="autobox">Built automatically: ' + ctx.list.length + ' reference' + (ctx.list.length === 1 ? '' : 's') + ' in ' + esc(HSRef.STYLES[d.style].name) + '. See the References tab.</div>';
+      else {
+        if (g) h += '<div class="guide">' + esc(g[1]) + '</div>';
+        h += '<textarea class="sx" data-s="' + s.id + '" placeholder="Start writing… Tap Cite to add a reference where the cursor is.">' + esc(s.text || '') + '</textarea>' +
+          '<div class="actions" style="margin-top:6px"><button class="ibtn cite" data-cite="' + s.id + '">＋ Cite</button><button class="ibtn" data-tf="' + s.id + '">＋ Table / figure</button><button class="ibtn" data-fmt="' + s.id + '">Formatting help</button></div>';
+      }
+      h += '</div>';
+    });
+    h += '<div class="actions"><button class="btn ghost" id="addSec">＋ Add a section</button></div>';
+    h += '<div class="fbar noprint"><button class="btn ghost" id="pvBtn">Preview</button><button class="btn" id="wordBtn">Word file</button></div>';
+    return h;
+  }
+  function titlePane(d) {
+    var tp = d.tp || {}, h = '';
+    function f(k, lab, ph, area) {
+      return '<div><label for="tp_' + k + '">' + esc(lab) + '</label>' + (area ? '<textarea class="tpf" id="tp_' + k + '" data-k="' + k + '" style="min-height:80px" placeholder="' + esc(ph || '') + '">' + esc(tp[k] || '') + '</textarea>'
+        : '<input class="tpf" id="tp_' + k + '" data-k="' + k + '" placeholder="' + esc(ph || '') + '" value="' + esc(tp[k] || '') + '">') + '</div>';
+    }
+    if (d.kind === 'thesis') {
+      h += '<div class="sec"><h3>Title page</h3><div class="tpgrid">' +
+        f('title', 'Title of the dissertation', 'As approved by the university', true) + f('degree', 'Degree', 'e.g. Doctor of Medicine (MD)') + f('subject', 'Subject / speciality', 'e.g. Community Medicine') +
+        f('candidate', 'Candidate', 'Dr …') + f('guide', 'Guide', 'Dr …') + f('guideDesig', "Guide's designation", 'e.g. Professor and Head') +
+        f('coguide', 'Co-guide (if any)', 'Dr …') + f('coguideDesig', "Co-guide's designation", '') + f('dept', 'Department', 'e.g. Community Medicine') +
+        f('institution', 'Institution', 'Name of the medical college') + f('place', 'Place', 'City') + f('university', 'University', 'e.g. Maharashtra University of Health Sciences') +
+        f('uniPlace', "University's city", '') + f('hod', 'Head of department', 'Dr …') + f('principal', 'Head of institution (Dean / Principal)', 'Dr …') + f('year', 'Year of submission', String(new Date().getFullYear())) +
+        '</div></div>';
+      h += '<div class="sec"><h3>Certificates</h3><div class="tiny">Filled in from the title page. The wording differs between universities — edit any certificate to match your university\'s format. Leave a box empty to keep the automatic wording.</div>';
+      CERTS.forEach(function (c) {
+        var on = !!(d.certOn || {})[c[0]], custom = ((d.certs || {})[c[0]] || '').trim();
+        h += '<div style="margin-top:12px;border-top:1px solid var(--line);padding-top:10px"><label class="ck" style="border:none;padding:0"><input type="checkbox" class="certOn" data-c="' + c[0] + '"' + (on ? ' checked' : '') + '><b>' + esc(c[1]) + '</b></label>';
+        if (on) h += '<textarea class="certTx" data-c="' + c[0] + '" style="min-height:150px;margin-top:6px" placeholder="' + esc(c[2](d)) + '">' + esc(custom) + '</textarea>' +
+          '<div class="actions" style="margin-top:6px"><button class="ibtn" data-certfill="' + c[0] + '">Fill with the automatic wording to edit</button></div>';
+        h += '</div>';
       });
+      h += '</div>';
+    } else {
+      h += '<div class="sec"><h3>Title page</h3>' + f('running', 'Running title (short title)', 'Up to about 50 characters') +
+        f('authors', 'Authors and affiliations', 'One per line, e.g.\nA Sharma¹, B Rao²\n¹ Department of Community Medicine, …', true) +
+        f('corr', 'Corresponding author', 'Name, address, email, phone', true) + f('funding', 'Funding', 'e.g. None') + f('coi', 'Conflicts of interest', 'e.g. None declared') +
+        f('ethics', 'Ethics approval', 'Committee, number and date') + '</div>' +
+      '<div class="sec"><h3>Journal limits</h3><div class="grid"><div><label for="dType">Article type</label><select id="dType">' + Object.keys(ARTICLE).map(function (k) { return '<option value="' + k + '"' + (d.type === k ? ' selected' : '') + '>' + ARTICLE[k][0] + '</option>'; }).join('') + '</select></div>' +
+        '<div><label for="dLim">Main text word limit</label><input id="dLim" type="number" value="' + (d.limit || '') + '"></div><div><label for="dAlim">Abstract word limit</label><input id="dAlim" type="number" value="' + (d.alimit || '') + '"></div></div>' +
+        '<div class="note">Check the journal\'s instructions to authors and change the limits to match.</div></div>';
+    }
+    return h;
+  }
+  function refsPane(d, ctx) {
+    var h = '<div class="sec"><h3>Reference list</h3>' + styleSeg(d);
+    if (!ctx.list.length) h += '<div class="empty">No citations yet. In any section, put the cursor where the source is mentioned and tap <b>＋ Cite</b>.</div>';
+    else h += '<div style="margin-top:10px">' + blocksHTML(bibBlocks(d, ctx)) + '</div>';
+    if (ctx.missing.length) h += '<div class="warn">Cited but not in the library: ' + ctx.missing.map(function (k) { return '<span class="key">@' + esc(k) + '</span>'; }).join(' ') + '</div>';
+    if ((d.extra || []).length) {
+      h += '<div class="note">Listed without being cited in the text (' + d.extra.length + '): kept from your old reference list. Cite them in the text, or remove them here.</div><div>' +
+        d.extra.map(function (id) { var r = LIB.items.filter(function (x) { return x.id === id; })[0]; return r ? '<div class="ref"><div class="f">' + esc(refLine(r, d.style)) + '</div><div class="m"><span class="key">@' + esc(r.key) + '</span><span style="flex:1"></span><button class="ibtn" data-unx="' + id + '">Remove from list</button></div></div>' : ''; }).join('') + '</div>';
+    }
+    h += '<div class="actions"><button class="btn ghost sm" id="refCopy">Copy list</button><button class="btn ghost sm" id="refRis">Cited references (.ris)</button><button class="btn ghost sm" id="refBib">Cited references (.bib)</button></div></div>';
+    h += '<div class="sec"><h3>Library</h3><div class="tiny">Your library has ' + LIB.items.length + ' reference' + (LIB.items.length === 1 ? '' : 's') + '. Add more here; cite them from any section.</div>' +
+      '<div class="actions"><button class="btn sm" data-add="pubmed">Find in PubMed</button><button class="btn sm" data-add="id">DOI / PMID</button><button class="btn ghost sm" data-add="import">Import or paste</button><button class="btn ghost sm" data-add="manual">Type it in</button><button class="btn ghost sm" id="openLib">Open library</button></div></div>';
+    return h;
+  }
+  function checkPane(d, c, ctx) {
+    var isT = d.kind === 'thesis', issues = [], good = [];
+    var empty = d.sections.filter(function (s) { return !AUTO[s.k] && !(s.text || '').trim(); }).map(function (s) { return s.name; });
+    if (empty.length) issues.push('Empty: ' + empty.join(', ') + '. Empty sections are left out of the Word file.');
+    if (ctx.missing.length) issues.push('Citations with no matching reference: ' + ctx.missing.map(function (k) { return '@' + k; }).join(', ') + '.');
+    var noDoi = ctx.list.filter(function (r) { return r.type === 'article' && !r.doi && !r.pmid; }).length;
+    if (noDoi) issues.push(noDoi + ' journal article' + (noDoi > 1 ? 's have' : ' has') + ' no DOI or PMID — check them against the original.');
+    var incomplete = ctx.list.filter(function (r) { return r.type === 'article' && (!r.year || !(r.journal || r.journalAbbr) || !(r.authors || []).length); });
+    if (incomplete.length) issues.push(incomplete.length + ' reference' + (incomplete.length > 1 ? 's are' : ' is') + ' missing an author, journal or year: ' + incomplete.map(function (r) { return '@' + r.key; }).join(', ') + '.');
+    if (!isT && d.limit && c.main > d.limit) issues.push('Main text is ' + c.main + ' words, over the limit of ' + d.limit + '.');
+    if (!isT && d.alimit && c.abstract > d.alimit) issues.push('Abstract is ' + c.abstract + ' words, over the limit of ' + d.alimit + '.');
+    if (isT && !((d.tp || {}).title || '').trim()) issues.push('No title on the title page yet.');
+    var nbc = numbering(d), badRef = [];
+    d.sections.forEach(function (s) { String(s.text || '').replace(XREF, function (_, id) { if (!nbc.num[id]) badRef.push(id); return _; }); });
+    if (badRef.length) issues.push(badRef.length + ' mention' + (badRef.length > 1 ? 's' : '') + ' of a table or figure that is no longer in the text (shown as "Table ?").');
+    if (nbc.tables.length + nbc.figs.length) good.push(nbc.tables.length + ' table' + (nbc.tables.length === 1 ? '' : 's') + ' and ' + nbc.figs.length + ' figure' + (nbc.figs.length === 1 ? '' : 's') + ', numbered in order.');
+    if (ctx.list.length) good.push(ctx.list.length + ' references, numbered and formatted in ' + HSRef.STYLES[d.style].name + '.');
+    if (!ctx.missing.length && ctx.list.length) good.push('Every citation matches a reference.');
+    var h = '<div class="sec"><h3>Check</h3>' + (issues.length ? issues.map(function (t) { return '<div class="warn">' + esc(t) + '</div>'; }).join('') : '') +
+      good.map(function (t) { return '<div class="ok">' + esc(t) + '</div>'; }).join('') + (!issues.length && !good.length ? '<div class="empty">Start writing to see checks here.</div>' : '') + '</div>';
+    var e = d.exp || {};
+    h += '<div class="sec"><h3>Export</h3>' +
+      '<div class="grid"><div><label for="eFont">Font</label><select id="eFont">' + ['Times New Roman', 'Arial', 'Calibri', 'Cambria', 'Georgia'].map(function (f) { return '<option' + (e.font === f ? ' selected' : '') + '>' + f + '</option>'; }).join('') + '</select></div>' +
+      '<div><label for="eSize">Size</label><select id="eSize">' + [11, 12].map(function (s) { return '<option' + (+e.size === s ? ' selected' : '') + '>' + s + '</option>'; }).join('') + '</select></div>' +
+      '<div><label for="eLine">Line spacing</label><select id="eLine">' + [1, 1.15, 1.5, 2].map(function (s) { return '<option' + (+e.line === s ? ' selected' : '') + ' value="' + s + '">' + s + '</option>'; }).join('') + '</select></div></div>' +
+      (isT ? '<label class="ck"><input type="checkbox" id="eBind"' + (e.binding ? ' checked' : '') + '><span>Wider left margin (1.5 inch) for binding</span></label>' +
+        '<label class="ck"><input type="checkbox" id="eToc"' + (e.toc ? ' checked' : '') + '><span>Table of contents page (Word fills it in when you open the file)</span></label>' +
+        '<label class="ck"><input type="checkbox" id="eLists"' + (e.lists !== false ? ' checked' : '') + '><span>List of tables and list of figures, with page numbers</span></label>' : '') +
+      (d.style === 'vancouver' ? '<label class="ck"><input type="checkbox" id="eSup"' + (e.supVanc ? ' checked' : '') + '><span>Superscript citation numbers instead of [1]</span></label>' : '') +
+      '<div class="actions"><button class="btn" id="exWord"><i class="ti-file-text" aria-hidden="true"></i> Word file (.docx)</button><button class="btn ghost" id="exPdf">Print / save as PDF</button>' +
+      '<button class="btn ghost" id="exPv">Preview</button><button class="btn ghost" id="exCopy">Copy all text</button></div>' +
+      '<div class="note">The Word file opens in Microsoft Word, Google Docs and WPS. Headings use Word\'s heading styles, so you can add page numbering in Roman numerals for the front pages and a table of contents there.</div></div>';
+    if (!isT) {
+      h += '<div class="sec"><h3>Reporting checklist</h3><label for="dCk">Which checklist fits your study?</label><select id="dCk"><option value="">— Choose —</option>' +
+        Object.keys(CHECK).map(function (k) { return '<option value="' + k + '"' + (d.check === k ? ' selected' : '') + '>' + k + ' — ' + CHECK[k][0] + '</option>'; }).join('') + '</select>';
+      if (d.check && CHECK[d.check]) {
+        var items = CHECK[d.check][1], done = items.filter(function (_, i) { return (d.ticks || {})[d.check + i]; }).length;
+        h += '<div class="note"><b>' + done + ' of ' + items.length + '</b> ticked. Short reminders of the main items; download the official checklist from the EQUATOR Network.</div>';
+        items.forEach(function (it, i) { h += '<label class="ck"><input type="checkbox" class="tk" data-i="' + i + '"' + ((d.ticks || {})[d.check + i] ? ' checked' : '') + '><span>' + esc(it) + '</span></label>'; });
+      }
+      h += '</div>';
+    }
+    h += '<div class="sec"><h3>Document</h3><div class="actions" style="margin-top:0"><button class="btn ghost sm" id="dDup">Duplicate</button><button class="btn dang sm" id="dDel">Delete document</button></div></div>';
+    return h;
+  }
+
+  /* ================================================================== exports */
+  function fileBase(d) {
+    var t = (d.kind === 'thesis' ? (d.tp || {}).title : d.title) || (d.kind === 'thesis' ? 'Dissertation' : 'Manuscript');
+    return t.replace(/[^\w\- ]+/g, '').trim().split(/\s+/).slice(0, 8).join(' ') || 'Manuscript';
+  }
+  function exportWord(d) {
+    var out = docBlocks(d), e = d.exp || {};
+    if (out.ctx.missing.length) HSL.toast('Note: ' + out.ctx.missing.length + ' citation(s) have no reference — marked [?…?] in the file');
+    var blocks = out.blocks.map(function (b) {
+      if (b.type === 'toc') return { type: 'toc' };
+      return b;
     });
-    $('mType').onchange = function () { m.type = this.value; m.limit = TYPES[m.type][1]; m.alimit = TYPES[m.type][2]; save(); render(); };
-    $('mLim').onchange = function () { m.limit = +this.value || ''; save(); render(); };
-    $('mAlim').onchange = function () { m.alimit = +this.value || ''; save(); render(); };
-    $('mCk').onchange = function () { m.check = this.value; save(); render(); };
-    Array.prototype.forEach.call(document.querySelectorAll('.tk'), function (b) {
-      b.onchange = function () { m.ticks = m.ticks || {}; m.ticks[m.check + b.getAttribute('data-i')] = b.checked; save(); render(); };
+    var bytes = HSDocx.build(blocks, {
+      font: e.font || 'Times New Roman', size: +e.size || 12, line: +e.line || 1.5, pageNumbers: true, bibHanging: !out.ctx.style.numeric,
+      margins: d.kind === 'thesis' && e.binding ? { top: 1, right: 1, bottom: 1, left: 1.5 } : { top: 1, right: 1, bottom: 1, left: 1 },
+      h1Center: d.kind === 'thesis', h1Caps: false, title: d.kind === 'thesis' ? (d.tp || {}).title : d.title, author: d.kind === 'thesis' ? (d.tp || {}).candidate : ''
     });
-    $('mCopy').onclick = function () { HSL.copyText(asText(m)); };
-    $('mDl').onclick = function () { HSL.download(((m.s.title || 'manuscript').slice(0, 40).replace(/[^\w\- ]+/g, '').trim() || 'manuscript') + '.txt', asText(m)); };
-    $('mDel').onclick = function () { var at = DB.items.indexOf(m); DB.items.splice(at, 1); save(); go(null); HSL.undo('Manuscript deleted', function () { DB.items.splice(at, 0, m); save(); go(m.id); }); };
+    HSDocx.saveBytes(fileBase(d) + '.docx', bytes);
+  }
+  function asText(d) {
+    var out = docBlocks(d), lines = [];
+    out.blocks.forEach(function (b) {
+      if (b.type === 'pagebreak') { lines.push(''); return; }
+      if (b.type === 'toc') { (b.items || []).forEach(function (x) { lines.push(x); }); return; }
+      if (b.type === 'image') { lines.push('[Picture]'); return; }
+      if (b.type === 'table') { b.rows.forEach(function (r) { lines.push(r.join('\t')); }); lines.push(''); return; }
+      var t = HSRef.plain(b.runs || []).replace(/\^(\d[\d,–-]*)/g, '$1');
+      if (b.type === 'bullet') t = '• ' + t; if (b.type === 'number') t = b.n + ' ' + t;
+      if (b.style === 'Heading1') { lines.push(''); lines.push(t.toUpperCase()); return; }
+      lines.push(t.replace(/\t/g, ' '));
+    });
+    return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+  function preview(d) {
+    var out = docBlocks(d);
+    sheet('Preview', blocksHTML(out.blocks), '<button class="btn ghost" id="pvPdf">Print / PDF</button><button class="btn" id="pvWord">Word file</button>');
+    $('pvPdf').onclick = function () { closeSheet(); printDoc(d); };
+    $('pvWord').onclick = function () { exportWord(d); };
+  }
+  function printDoc(d) {
+    $('printArea').innerHTML = blocksHTML(docBlocks(d).blocks);
+    setTimeout(function () { window.print(); }, 120);
+  }
+
+  /* ================================================================== binding */
+  function touch(d) { d.updated = Date.now(); clearTimeout(touch.t); touch.t = setTimeout(save, 500); }
+  function bindDoc(d) {
+    $('toList').onclick = function () { go(null); };
+    Array.prototype.forEach.call(document.querySelectorAll('[data-v]'), function (b) { b.onclick = function () { view = b.getAttribute('data-v'); render(); window.scrollTo(0, 0); }; });
+    var ds = $('docStyle');
+    if (ds) Array.prototype.forEach.call(ds.querySelectorAll('button'), function (b) {
+      b.onclick = function () { d.style = b.getAttribute('data-s'); save(); var y = window.scrollY; render(); window.scrollTo(0, y); HSL.toast('Style: ' + HSRef.STYLES[d.style].name); };
+    });
+    if (view === 'write') {
+      if ($('dTitle')) $('dTitle').addEventListener('input', function () { d.title = this.value; touch(d); });
+      Array.prototype.forEach.call(document.querySelectorAll('.sx'), function (el) {
+        var s = d.sections.filter(function (x) { return x.id === el.getAttribute('data-s'); })[0];
+        el.addEventListener('input', function () {
+          s.text = el.value; touch(d); remember(el);
+          var w = wc(el.value), c = $('wc_' + s.id), abs = s.k === 'abstract' || s.k === 't_abstract';
+          if (c) { c.textContent = w + (abs && d.alimit ? ' / ' + d.alimit : '') + ' words'; c.className = 'wc' + (abs && d.alimit && w > d.alimit ? ' over' : ''); }
+        });
+        ['keyup', 'click', 'blur', 'select', 'focus'].forEach(function (ev) { el.addEventListener(ev, function () { remember(el); }); });
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-name]'), function (el) {
+        el.addEventListener('input', function () { var s = d.sections.filter(function (x) { return x.id === el.getAttribute('data-name'); })[0]; s.name = el.value; touch(d); });
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-cite]'), function (b) {
+        // keep the cursor position: the button press must not lose it
+        b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        b.onclick = function () { citeSheet(d, b.getAttribute('data-cite')); };
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-tf]'), function (b) {
+        b.addEventListener('mousedown', function (e) { e.preventDefault(); });
+        b.onclick = function () { mediaSheet(d, b.getAttribute('data-tf')); };
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-fmt]'), function (b) {
+        b.onclick = function () {
+          sheet('Formatting help', '<table class="t"><tr><th>Type this</th><th>You get</th></tr>' +
+            '<tr><td>A blank line</td><td>A new paragraph</td></tr><tr><td>## Subheading</td><td>A subheading (### for a smaller one)</td></tr>' +
+            '<tr><td>- item</td><td>A bullet point</td></tr><tr><td>1. item</td><td>A numbered point</td></tr><tr><td>**bold**  *italic*</td><td><b>bold</b> <i>italic</i></td></tr>' +
+            '<tr><td>Table 2: Age distribution</td><td>A bold table caption</td></tr><tr><td>Rows pasted from Excel or Study Data</td><td>A real table (columns kept)</td></tr>' +
+            '<tr><td>[@Sharma2021]</td><td>A citation — use the ＋ Cite button instead of typing it</td></tr>' +
+            '<tr><td>[[Table:…]] on its own line</td><td>A numbered table or figure — use ＋ Table / figure. Edit it in the Tables &amp; figures tab.</td></tr>' +
+            '<tr><td>[#…]</td><td>"Table 2" / "Figure 1" in a sentence, numbered automatically</td></tr></table>' +
+            '<div class="note">Several sources at once: tick them all in the Cite list, or type [@Sharma2021; @Rao2019].</div>');
+        };
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-up]'), function (b) {
+        b.onclick = function () { var i = +b.getAttribute('data-up'); if (!i) return; var t = d.sections[i]; d.sections[i] = d.sections[i - 1]; d.sections[i - 1] = t; save(); render(); var el = $('sec_' + t.id); if (el) el.scrollIntoView({ block: 'center' }); };
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-rm]'), function (b) {
+        b.onclick = function () {
+          var i = +b.getAttribute('data-rm'), s = d.sections[i];
+          ask({ title: 'Remove "' + s.name + '"?', message: (s.text || '').trim() ? 'Its ' + wc(s.text) + ' words will be removed. You can undo straight after.' : 'The section is empty.', ok: 'Remove', danger: true }).then(function (y) {
+            if (!y) return; d.sections.splice(i, 1); save(); render(); HSL.undo('Section removed', function () { d.sections.splice(i, 0, s); save(); render(); });
+          });
+        };
+      });
+      $('addSec').onclick = function () {
+        var have = {}; d.sections.forEach(function (s) { have[s.k] = 1; });
+        var opts = (d.kind === 'thesis' ? THESIS : Object.keys(SEC).filter(function (k) { return k.indexOf('t_') !== 0; })).filter(function (k) { return !have[k]; });
+        sheet('Add a section', opts.map(function (k) { return '<button class="item" style="width:100%;text-align:left;margin-top:8px;font-family:inherit" data-k="' + k + '"><div class="t">' + esc(secName(k)) + '</div></button>'; }).join('') +
+          '<label for="newSecName">Or your own heading</label><div class="row"><input id="newSecName" placeholder="e.g. Background" data-novoice><button class="btn" id="newSecGo" style="flex:none">Add</button></div>');
+        function add(k, name) { var s = { id: HSL.uid(), k: k, name: name, text: '' }; var bi = d.sections.findIndex(function (x) { return AUTO[x.k]; }); if (bi < 0 || k === 't_annex') d.sections.push(s); else d.sections.splice(bi, 0, s); save(); closeSheet(); render(); var el = $('sec_' + s.id); if (el) el.scrollIntoView({ block: 'center' }); }
+        Array.prototype.forEach.call($('shB').querySelectorAll('[data-k]'), function (b) { b.onclick = function () { add(b.getAttribute('data-k'), secName(b.getAttribute('data-k'))); }; });
+        $('newSecGo').onclick = function () { var n = $('newSecName').value.trim(); if (n) add('custom', n); };
+      };
+      $('pvBtn').onclick = function () { preview(d); };
+      $('wordBtn').onclick = function () { exportWord(d); };
+    }
+    if (view === 'title') {
+      Array.prototype.forEach.call(document.querySelectorAll('.tpf'), function (el) {
+        el.addEventListener('input', function () {
+          d.tp = d.tp || {}; d.tp[el.getAttribute('data-k')] = el.value; touch(d);
+          // keep the automatic certificate wording in step without redrawing the page
+          Array.prototype.forEach.call(document.querySelectorAll('.certTx'), function (ta) {
+            var c = CERTS.filter(function (x) { return x[0] === ta.getAttribute('data-c'); })[0]; if (c) ta.placeholder = c[2](d);
+          });
+        });
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('.certOn'), function (el) {
+        el.onchange = function () { d.certOn = d.certOn || {}; d.certOn[el.getAttribute('data-c')] = el.checked ? 1 : 0; save(); var y = window.scrollY; render(); window.scrollTo(0, y); };
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('.certTx'), function (el) {
+        el.addEventListener('input', function () { d.certs = d.certs || {}; d.certs[el.getAttribute('data-c')] = el.value; touch(d); });
+      });
+      Array.prototype.forEach.call(document.querySelectorAll('[data-certfill]'), function (b) {
+        b.onclick = function () { var k = b.getAttribute('data-certfill'), c = CERTS.filter(function (x) { return x[0] === k; })[0]; var ta = document.querySelector('.certTx[data-c="' + k + '"]'); ta.value = c[2](d); d.certs = d.certs || {}; d.certs[k] = ta.value; save(); ta.focus(); };
+      });
+      if ($('dType')) {
+        $('dType').onchange = function () { d.type = this.value; d.limit = ARTICLE[d.type][1]; d.alimit = ARTICLE[d.type][2]; save(); render(); HSL.toast('Limits updated. Sections were kept as they are.'); };
+        $('dLim').onchange = function () { d.limit = +this.value || 0; save(); };
+        $('dAlim').onchange = function () { d.alimit = +this.value || 0; save(); };
+      }
+    }
+    if (view === 'media') {
+      Array.prototype.forEach.call(document.querySelectorAll('[data-med]'), function (b) {
+        b.onclick = function () { var id = b.getAttribute('data-med'); if ((MEDIA.items[id] || {}).kind === 'figure') figureEditor(d, id); else tableEditor(d, id); };
+      });
+    }
+    if (view === 'refs') {
+      bindLibrary($('app'), function () { render(); });
+      if ($('openLib')) $('openLib').onclick = function () { listTab = 'lib'; go(null); };
+      Array.prototype.forEach.call(document.querySelectorAll('[data-unx]'), function (b) { b.onclick = function () { d.extra = (d.extra || []).filter(function (x) { return x !== b.getAttribute('data-unx'); }); save(); render(); }; });
+      var ctx = citeCtx(d);
+      $('refCopy').onclick = function () { HSL.copyText(ctx.list.map(function (r, i) { return (ctx.style.numeric ? (i + 1) + '. ' : '') + HSRef.plain(ctx.entry(r)).replace(/\^/g, ''); }).join('\n')); };
+      $('refRis').onclick = function () { HSL.download(fileBase(d) + ' references.ris', HSRef.toRIS(ctx.list), 'application/x-research-info-systems'); };
+      $('refBib').onclick = function () { HSL.download(fileBase(d) + ' references.bib', HSRef.toBibTeX(ctx.list), 'text/plain'); };
+    }
+    if (view === 'check') {
+      function ex(k, v) { d.exp = d.exp || {}; d.exp[k] = v; save(); }
+      $('eFont').onchange = function () { ex('font', this.value); };
+      $('eSize').onchange = function () { ex('size', +this.value); };
+      $('eLine').onchange = function () { ex('line', +this.value); };
+      if ($('eBind')) $('eBind').onchange = function () { ex('binding', this.checked); };
+      if ($('eToc')) $('eToc').onchange = function () { ex('toc', this.checked); };
+      if ($('eLists')) $('eLists').onchange = function () { ex('lists', this.checked); };
+      if ($('eSup')) $('eSup').onchange = function () { ex('supVanc', this.checked); };
+      $('exWord').onclick = function () { exportWord(d); };
+      $('exPdf').onclick = function () { printDoc(d); };
+      $('exPv').onclick = function () { preview(d); };
+      $('exCopy').onclick = function () { HSL.copyText(asText(d)); };
+      if ($('dCk')) $('dCk').onchange = function () { d.check = this.value; save(); render(); };
+      Array.prototype.forEach.call(document.querySelectorAll('.tk'), function (b) { b.onchange = function () { d.ticks = d.ticks || {}; d.ticks[d.check + b.getAttribute('data-i')] = b.checked; save(); var y = window.scrollY; render(); window.scrollTo(0, y); }; });
+      $('dDup').onclick = function () { view = 'write'; var n = JSON.parse(JSON.stringify(d)); n.id = HSL.uid();
+        n.sections.forEach(function (s) {
+          s.text = String(s.text || '').replace(/\[\[(Table|Figure):([\w-]+)/g, function (all, k, id) {
+            if (!MEDIA.items[id]) return all; var nid = newMedia(n, MEDIA.items[id].kind, JSON.parse(JSON.stringify(MEDIA.items[id]))); MEDIA.items[nid].doc = n.id;
+            n.sections.forEach(function (t) { t.text = String(t.text || '').split('[#' + id + ']').join('[#' + nid + ']'); });
+            return '[[' + k + ':' + nid;
+          });
+        });
+        saveMedia(); n.created = n.updated = Date.now(); if (n.kind === 'thesis') n.tp.title = (n.tp.title || 'Untitled') + ' (copy)'; else n.title = (n.title || 'Untitled') + ' (copy)'; DB.items.push(n); save(); HSL.toast('Duplicated'); go(n.id); };
+      $('dDel').onclick = function () {
+        ask({ title: 'Delete this document?', message: 'Its text, title page and certificates are deleted. References stay in your library.', ok: 'Delete', danger: true }).then(function (y) {
+          if (!y) return; var at = DB.items.indexOf(d); DB.items.splice(at, 1); save(); go(null);
+          HSL.undo('Document deleted', function () { DB.items.splice(at, 0, d); save(); go(d.id); });
+        });
+      };
+    }
+  }
+
+  /* ================================================================== render */
+  function go(id, keepView) { if (id && id !== cur && !keepView) view = 'write'; cur = id; render(); window.scrollTo(0, 0); }
+  function render() {
+    var d = cur ? get(cur) : null;
+    if (cur && !d) cur = null;
+    $('app').innerHTML = d ? docView(d) : listView();
+    if (d) bindDoc(d); else bindList();
   }
   window.addEventListener('pagehide', save);
+  window.addEventListener('storage', function (e) { if (e.key === HSRef.KEY) LIB = HSRef.load(); });
+  migrate();
+  (function gc() {   // tables/figures whose document was deleted more than a day ago
+    var docs = {}, n = 0; DB.items.forEach(function (d) { docs[d.id] = 1; });
+    Object.keys(MEDIA.items).forEach(function (id) { if (MEDIA.items[id].doc && !docs[MEDIA.items[id].doc] && Date.now() - (MEDIA.items[id].created || 0) > 864e5) { delete MEDIA.items[id]; n++; } });
+    if (n) saveMedia();
+  })();
+  if (/[#&]lib\b/.test(location.hash)) listTab = 'lib';
   render();
 })();
 </script>

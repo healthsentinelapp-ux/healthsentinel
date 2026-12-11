@@ -1,7 +1,7 @@
 /* Health Sentinel web — offline cache.
    Pages: network first (so updates show at once), cached copy when offline.
    Other files: cached copy first, refreshed in the background. */
-const CACHE = 'hs-web-015474f0b2';
+const CACHE = 'hs-web-3ba07dafc7';
 const FILES = [
  "./",
  ".nojekyll",
@@ -22,7 +22,11 @@ const FILES = [
  "dm-sans-latin-700-normal.woff2",
  "dm-serif-display-latin-400-italic.woff2",
  "dm-serif-display-latin-400-normal.woff2",
+ "docx.js",
  "family_health.html",
+ "feed.css",
+ "feed.html",
+ "feed.js",
  "feedback.js",
  "fitness.html",
  "focus.html",
@@ -50,10 +54,12 @@ const FILES = [
  "outbreak_reslab.html",
  "project_quality.html",
  "publications.html",
+ "refs.js",
  "reminders.html",
  "reminders.js",
  "roster.html",
  "rxrepo.js",
+ "snippets-data.js",
  "stations.html",
  "stats_calc.html",
  "study_planner.html",
