@@ -183,5 +183,10 @@ render();
 #hs-nav a:hover{background:#fff}
 #hs-home{background:#16324a;color:#fff;border-color:#16324a}
 @media print{#hs-nav{display:none!important}}</style>
+<script>
+/* Home-screen widget shortcut: #add = jump to the new-reminder form */
+(function(){if(!/^#add/.test(location.hash||''))return;
+  setTimeout(function(){var e=document.getElementById('rName');if(e){e.scrollIntoView({block:'center'});e.focus();}},300);})();
+</script>
 </body>
 </html>

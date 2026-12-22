@@ -1,7 +1,7 @@
 /* Health Sentinel web — offline cache.
    Pages: network first (so updates show at once), cached copy when offline.
    Other files: cached copy first, refreshed in the background. */
-const CACHE = 'hs-web-3ba07dafc7';
+const CACHE = 'hs-web-4148161c65';
 const FILES = [
  "./",
  ".nojekyll",
@@ -49,6 +49,9 @@ const FILES = [
  "manifest.json",
  "manuscript.html",
  "minutes.html",
+ "model-viewer-umd.min.js",
+ "models3d-data.js",
+ "models3d.html",
  "notes.html",
  "observe.html",
  "outbreak_reslab.html",

@@ -138,5 +138,13 @@ render();
 #hs-home{background:#16324a;color:#fff;border-color:#16324a}
 #hs-home:hover{background:#0f2436}
 @media print{#hs-nav{display:none!important}}</style>
+<script>
+/* Home-screen widget shortcuts: #new = start a new note, #voice = start a new note by dictation */
+(function(){var h=location.hash||'';if(!/^#(new|voice)/.test(h))return;
+  setTimeout(function(){try{clearEditor();}catch(e){}
+    if(h.indexOf('voice')<0)return;
+    var n=0,t=setInterval(function(){var w=document.getElementById('body'),b=w&&w.parentNode&&w.parentNode.querySelector('.hsmic');
+      if(b){clearInterval(t);b.click();}else if(++n>30)clearInterval(t);},150);},300);})();
+</script>
 </body>
 </html>

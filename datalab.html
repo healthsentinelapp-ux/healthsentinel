@@ -568,10 +568,12 @@ function renderStudies() {
         '<h4>' + esc(st.name) + (open ? ' <span class="pill ok">open</span>' : '') + '</h4>' +
         '<div class="meta">' + st.vars.length + ' variable' + (st.vars.length === 1 ? '' : 's') +
         ' · ' + st.rows.length + ' record' + (st.rows.length === 1 ? '' : 's') +
+        (st.target ? ' of ' + st.target + ' planned (' + Math.min(100, Math.round(st.rows.length * 100 / st.target)) + '%)' : '') +
         '<br>Updated ' + fmtDate(st.updated) + '</div>' +
         '<div class="row" style="margin-top:10px">' +
         '<button class="btn primary sm" onclick="HSDL.open(\'' + st.id + '\')">Open</button>' +
         '<button class="btn ghost sm" onclick="HSDL.rename(\'' + st.id + '\')">Rename</button>' +
+        '<button class="btn ghost sm" onclick="HSDL.setTarget(\'' + st.id + '\')">Target</button>' +
         '<button class="btn danger sm" onclick="HSDL.del(\'' + st.id + '\')">Delete</button>' +
         '</div></div>';
     });
@@ -3548,6 +3550,17 @@ window.HSDL = {
     } else go();
   },
   open: function (id) { DB.openId = id; entryRow = null; AN.v1 = ''; AN.v2 = ''; save(); show(study().vars.length ? 'entry' : 'vars'); },
+  setTarget: function (id) {
+    var st = DB.studies.filter(function (x) { return x.id === id; })[0];
+    if (!st) return;
+    HSUI.prompt({ title: 'Planned sample size', message: 'How many participants do you plan to enrol? The home-screen widget shows progress towards this number.',
+                  label: 'Target sample size', value: st.target ? String(st.target) : '', ok: 'Save' }).then(function (n) {
+      if (n === null || n === undefined) return;
+      var v = parseInt(String(n).replace(/[^0-9]/g, ''), 10);
+      st.target = v > 0 ? v : 0; st.updated = Date.now(); save(); render();
+      toast(v > 0 ? 'Target set to ' + v + '.' : 'Target removed.');
+    });
+  },
   rename: function (id) {
     var st = DB.studies.filter(function (x) { return x.id === id; })[0];
     if (!st) return;
@@ -3959,6 +3972,9 @@ if (DB.openId && !study()) DB.openId = null;
    and imported rows arrive without them, so bring every record up to date. */
 DB.studies.forEach(function (s) { try { recomputeAll(s); } catch (e) {} });
 save();
+/* home-screen widget "Add record": open the most recently used study */
+if (/entry/.test(location.hash || '') && !DB.openId && DB.studies.length)
+  DB.openId = DB.studies.slice().sort(function (a, b) { return b.updated - a.updated; })[0].id;
 show(DB.openId ? 'entry' : 'studies');
 if (window.HSTour) {
   HSTour.help('Using Study Data & Analysis', TOUR);

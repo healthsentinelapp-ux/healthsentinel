@@ -37,6 +37,7 @@
     'roster': ['Duty roster', 'Add your team, mark leave and holidays, and make a fair rotating roster. Weekends and holidays have their own rotation, and everyone gets a free day between duties.'],
     'minutes': ['Meeting minutes', 'Record who attended, what was decided and who does what by when. Share as text or WhatsApp, and send action items to Reminders.'],
     'cv': ['CV builder', 'Fill in your details once. Published, in-press and accepted papers come in automatically from your Publication tracker.'],
+    'models3d': ['3D teaching models', 'Rotate a model with one finger and zoom with two. Tap a numbered point to read about that part, or use the list below the model. The camera button saves a picture for your slides.'],
     'manuscript': ['Manuscript & dissertation builder', 'Write your dissertation or paper chapter by chapter. Add references from PubMed, a DOI or an EndNote/Zotero file, tap Cite where the source belongs, and the numbering, reference list and style are done for you. Export to Word or PDF.'],
     'stats_calc': ['Statistics calculators', 'Quick calculators for confidence intervals, effect size, risk difference with NNT, and Cronbach\'s alpha.']
   };

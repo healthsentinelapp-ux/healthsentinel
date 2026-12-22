@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<link rel="manifest" href="manifest.json">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Health Sentinel">
+<meta name="format-detection" content="telephone=no">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="ios.js" defer></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>3D Teaching Models — Health Sentinel</title>
+<style>
+  :root{--teal:#00695C;--teal-d:#004D40;--teal-l:#e0f2f1;--ink:#12312b;--mut:#5f7b74;--line:#d7e8e3;--bg:#f4f8f7;--gold:#e67e22}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{font-family:-apple-system,"Segoe UI",Roboto,system-ui,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:15px;line-height:1.45}
+  .appbar{position:sticky;top:0;z-index:30;background:linear-gradient(135deg,var(--teal),var(--teal-d));color:#fff;padding:13px 16px;display:flex;align-items:center;gap:10px}
+  .appbar a.back,.appbar button.back{color:#fff;text-decoration:none;font-size:20px;font-weight:800;background:none;border:0;cursor:pointer;padding:0}
+  .appbar h1{margin:0;font-size:18px;font-weight:700;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .wrap{max-width:980px;margin:0 auto;padding:0 14px 40px}
+  .hint{color:var(--mut);font-size:13.5px;margin:12px 0}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:12px;margin-top:6px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;cursor:pointer;display:flex;flex-direction:column;gap:6px;transition:box-shadow .15s,border-color .15s}
+  .card:hover{border-color:var(--teal);box-shadow:0 4px 14px rgba(0,105,92,.12)}
+  .card .ic{font-size:30px}
+  .card h3{margin:0;font-size:16px;color:var(--teal-d)}
+  .card p{margin:0;font-size:13px;color:var(--mut)}
+  .tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:8px;background:var(--teal-l);color:var(--teal-d);align-self:flex-start}
+  .tag.online{background:#fff3e0;color:#a85b00}
+  h2.sec{font-size:15px;margin:22px 0 4px;color:var(--teal-d)}
+  #viewer{display:none}
+  .stage{position:relative;background:radial-gradient(circle at 50% 40%,#ffffff,#dfe9e6);border:1px solid var(--line);border-radius:16px;margin-top:12px;overflow:hidden}
+  model-viewer{width:100%;height:58vh;min-height:320px;--poster-color:transparent;background:transparent}
+  /* small markers so they don't hide the model; an invisible ring keeps the tap target finger-sized */
+  .hs{width:16px;height:16px;border-radius:50%;border:1.5px solid #fff;background:rgba(230,126,34,.85);color:#fff;font-weight:800;font-size:9px;line-height:1;
+      box-shadow:0 1px 3px rgba(0,0,0,.35);cursor:pointer;padding:0;display:flex;align-items:center;justify-content:center}
+  .hs::before{content:'';position:absolute;left:-10px;top:-10px;right:-10px;bottom:-10px;border-radius:50%}
+  .hs.on{background:var(--teal);width:20px;height:20px;font-size:10.5px}
+  .hs[data-visible="false"]{opacity:.25}
+  .hs .lbl{position:absolute;left:22px;top:50%;transform:translateY(-50%);white-space:nowrap;background:rgba(18,49,43,.88);color:#fff;
+      font-size:11px;font-weight:600;padding:2px 7px;border-radius:6px;pointer-events:none}
+  .hs .lbl{display:none}.mk-labels .hs .lbl,.hs.on .lbl{display:block}
+  .mk-clean .hs:not(.on){opacity:0;pointer-events:none}
+  .mk-dots .hs:not(.on){width:9px;height:9px;font-size:0;border-width:1px;background:rgba(230,126,34,.75)}
+  .stage .hs{transition:opacity .25s}
+  .stage.moving .hs:not(.on){opacity:0}
+  .stage.moving .hs.on .lbl{opacity:.35}
+  .toast{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(18,49,43,.9);color:#fff;font-size:12px;font-weight:600;padding:6px 12px;border-radius:999px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap}
+  .toast.show{opacity:1}
+  .tools button.zm{font-size:22px;font-weight:700;color:var(--teal-d)}
+  .tools{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;gap:8px}
+  .tools button{width:40px;height:40px;border-radius:12px;border:1px solid var(--line);background:#fff;font-size:18px;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.08)}
+  .tools button.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+  .note{background:#fff;border:1px solid var(--line);border-left:4px solid var(--teal);border-radius:12px;padding:12px 14px;margin-top:12px;min-height:56px}
+  .note b{color:var(--teal-d)}
+  .stepper{display:none;align-items:center;gap:8px;margin-top:10px}
+  .stepper button{flex:0 0 auto;min-height:44px;padding:0 16px;border-radius:999px;border:0;background:var(--teal);color:#fff;font-weight:700;font-size:14px}
+  .stepper button:disabled{opacity:.4}
+  .stepper span{flex:1;text-align:center;font-size:13px;font-weight:600;color:var(--mut)}
+  .parts{display:flex;flex-direction:column;gap:6px;margin-top:12px}
+  .part{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;cursor:pointer;text-align:left;font:inherit;color:inherit}
+  .part.on{border-color:var(--teal);background:var(--teal-l)}
+  .part .n{flex:none;width:24px;height:24px;border-radius:50%;background:var(--gold);color:#fff;font-weight:800;font-size:12px;display:flex;align-items:center;justify-content:center}
+  .part.on .n{background:var(--teal)}
+  .about{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:12px;font-size:14px}
+  .about h4{margin:14px 0 6px;font-size:14px;color:var(--teal-d)}
+  .about ul{margin:0;padding-left:18px}.about li{margin:4px 0}
+  .tbl{overflow-x:auto;margin-top:4px}.tbl table{border-collapse:collapse;width:100%;font-size:13px}
+  .tbl th,.tbl td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top}
+  .tbl th{background:var(--teal-l);color:var(--teal-d)}.tbl td:first-child{font-weight:600}
+  .about details{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:6px 0}
+  .about summary{cursor:pointer;font-weight:600}.about details p{margin:6px 0 0;color:var(--mut)}
+  .tabs{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap}
+  .tabs button{border:1px solid var(--line);background:#fff;border-radius:20px;padding:7px 14px;font:inherit;font-size:13px;font-weight:600;cursor:pointer;color:var(--teal-d)}
+  .tabs button.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+  html.hs-dark .tabs button{background:#16211e;border-color:#25352f;color:#e2efec}html.hs-dark .tabs button.on{background:var(--teal)}
+  html.hs-dark .tbl th{background:#1d3a33;color:#e2efec}html.hs-dark .tbl th,html.hs-dark .tbl td{border-color:#25352f}
+  .credit{font-size:12px;color:var(--mut);margin-top:8px}
+  .load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:14px;pointer-events:none}
+  .err{color:#c0392b}
+  @media(min-width:860px){.vlay{display:grid;grid-template-columns:1.6fr 1fr;gap:16px}.vlay model-viewer{height:70vh}}
+  html.hs-dark body{background:#0e1614;color:#e2efec}
+  html.hs-dark .card,html.hs-dark .note,html.hs-dark .part,html.hs-dark .about{background:#16211e;border-color:#25352f;color:#e2efec}
+  html.hs-dark .stage{background:radial-gradient(circle at 50% 40%,#2a3a36,#121b19);border-color:#25352f}
+  html.hs-dark .part.on{background:#1d3a33}
+</style>
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="icons.css">
+<link rel="stylesheet" href="lite-theme.css">
+<script src="lite-ui.js" defer></script>
+</head>
+<body>
+<div class="appbar"><button class="back" id="backBtn" aria-label="Back">←</button><h1 id="title">3D Teaching Models</h1></div>
+<div class="wrap">
+  <div id="library">
+    <p class="hint">One finger: rotate · Pinch: zoom · Two-finger drag: move · Double-tap: zoom to that spot. Use the parts list or Next to explore; 🏷️ shows markers. Models are not to scale where marked.</p>
+    <h2 class="sec">Built in (works offline)</h2>
+    <div class="grid" id="builtin"></div>
+    <h2 class="sec">More models <span class="tag online">online</span></h2>
+    <div class="grid" id="online"><p class="hint">Loading…</p></div>
+  </div>
+
+  <div id="viewer">
+    <div class="vlay">
+      <div>
+        <div class="stage mk-clean" id="stage">
+          <model-viewer id="mv" camera-controls touch-action="pan-y" interaction-prompt="auto" shadow-intensity="0.8" exposure="1.05"
+            environment-image="neutral" camera-orbit="30deg 70deg auto" min-camera-orbit="auto auto 0.5m" max-camera-orbit="auto 175deg auto"
+            field-of-view="40deg" min-field-of-view="40deg" max-field-of-view="40deg" disable-tap zoom-sensitivity="0.6"></model-viewer>
+          <div class="toast" id="toast"></div>
+          <div class="load" id="load">Loading model…</div>
+          <div class="tools">
+            <button id="tLabels" title="Markers: hidden / dots / labels" aria-label="Change markers">🏷️</button>
+            <button id="tIn" class="zm" title="Zoom in" aria-label="Zoom in">＋</button>
+            <button id="tOut" class="zm" title="Zoom out" aria-label="Zoom out">－</button>
+            <button id="tSpin" title="Auto-rotate" aria-label="Auto-rotate">🔄</button>
+            <button id="tReset" title="Reset view" aria-label="Reset view">🎯</button>
+            <button id="tShot" title="Save picture" aria-label="Save picture">📷</button>
+          </div>
+        </div>
+        <div class="stepper" id="stepper"><button id="sPrev" aria-label="Previous">◀ Prev</button><span id="sPos"></span><button id="sNext" aria-label="Next">Next ▶</button></div>
+        <div class="note" id="note">Tap a part below, or 🏷️ to show markers on the model.</div>
+      </div>
+      <div>
+        <div class="tabs" id="tabs">
+          <button class="on" data-t="parts">Parts</button>
+          <button data-t="key">Key points</button>
+          <button data-t="cmp">Compare</button>
+          <button data-t="viva">Viva</button>
+        </div>
+        <div class="parts" id="parts"></div>
+        <div class="about" id="about"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="model-viewer-umd.min.js"></script>
+<script src="models3d-data.js"></script>
+<script>
+(function () {
+  var FS = 'https://firestore.googleapis.com/v1/projects/india-health-news/databases/(default)/documents/models3d?pageSize=200';
+  var $ = function (id) { return document.getElementById(id); };
+  var mv = $('mv'), cur = null, curIdx = -1, blobUrls = {};
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+
+  function b64ToBlobUrl(id, b64) {
+    if (blobUrls[id]) return blobUrls[id];
+    var bin = atob(b64), n = bin.length, u8 = new Uint8Array(n);
+    for (var i = 0; i < n; i++) u8[i] = bin.charCodeAt(i);
+    return (blobUrls[id] = URL.createObjectURL(new Blob([u8], { type: 'model/gltf-binary' })));
+  }
+
+  // Built-in model data lives in m3d-<id>.js and is loaded only when that model is opened.
+  function loadSrc(m, cb) {
+    if (m.glbUrl && !m.src && !m.b64) return cb(m.glbUrl);
+    if (m.b64) return cb(b64ToBlobUrl(m.id, m.b64));
+    var have = window.HS_MODEL_B64 && window.HS_MODEL_B64[m.id];
+    if (have) return cb(b64ToBlobUrl(m.id, have));
+    $('note').textContent = 'Loading model…';
+    var sc = document.createElement('script'); sc.src = m.src;
+    // a model file may load a second part (the web version splits big files): wait until the data is complete
+    sc.onload = function () { var tries = 0; (function check() {
+      var b = window.HS_MODEL_B64 && window.HS_MODEL_B64[m.id];
+      if (b) { cb(b64ToBlobUrl(m.id, b)); $('note').textContent = (m.hotspots && m.hotspots.length) ? (m.steps ? 'Use Next to go stage by stage. Double-tap the model to zoom to a spot.' : 'Tap a part below, or 🏷️ to show markers on the model.') : ''; }
+      else if (++tries < 300) setTimeout(check, 100); else $('note').textContent = 'Could not load this model.';
+    })(); };
+    sc.onerror = function () { $('note').textContent = 'Could not load this model.'; };
+    document.head.appendChild(sc);
+  }
+
+  function card(m, online) {
+    var d = document.createElement('div'); d.className = 'card'; d.tabIndex = 0;
+    d.innerHTML = '<div class="ic">' + esc(m.icon || '🧊') + '</div><h3>' + esc(m.title) + '</h3><p>' + esc(m.summary || m.description || '') + '</p>' +
+      '<span class="tag' + (online ? ' online' : '') + '">' + esc(m.category || (online ? 'Online' : 'Built in')) + '</span>';
+    d.onclick = function () { open(m); };
+    d.onkeydown = function (e) { if (e.key === 'Enter') open(m); };
+    return d;
+  }
+
+  function renderBuiltin() {
+    var g = $('builtin'); g.innerHTML = '';
+    (window.HS_MODELS || []).forEach(function (m) { g.appendChild(card(m, false)); });
+  }
+
+  // Firestore REST value -> plain JS
+  function val(v) {
+    if (!v) return null;
+    if ('stringValue' in v) return v.stringValue;
+    if ('integerValue' in v) return +v.integerValue;
+    if ('doubleValue' in v) return v.doubleValue;
+    if ('booleanValue' in v) return v.booleanValue;
+    if ('timestampValue' in v) return v.timestampValue;
+    if ('arrayValue' in v) return (v.arrayValue.values || []).map(val);
+    if ('mapValue' in v) { var o = {}, f = v.mapValue.fields || {}; for (var k in f) o[k] = val(f[k]); return o; }
+    return null;
+  }
+  function loadOnline() {
+    var g = $('online');
+    if (!window.fetch) { g.innerHTML = '<p class="hint">Not available.</p>'; return; }
+    fetch(FS).then(function (r) { return r.ok ? r.json() : {}; }).then(function (j) {
+      var list = (j.documents || []).map(function (d) {
+        var o = { id: d.name.split('/').pop() }, f = d.fields || {};
+        for (var k in f) o[k] = val(f[k]);
+        if (typeof o.hotspots === 'string') { try { o.hotspots = JSON.parse(o.hotspots); } catch (e) { o.hotspots = []; } }
+        o.hotspots = (o.hotspots || []).map(function (h) { return { label: h.label, note: h.note, pos: h.position || h.pos, normal: h.normal, orbit: h.orbit }; });
+        return o;
+      }).filter(function (o) { return o.title && o.glbUrl; })
+        .sort(function (a, b) { return String(b.createdAt || '').localeCompare(String(a.createdAt || '')); });
+      g.innerHTML = '';
+      if (!list.length) { g.innerHTML = '<p class="hint">No online models yet. New models added by the Health Sentinel team will appear here.</p>'; return; }
+      list.forEach(function (m) { g.appendChild(card(m, true)); });
+    }).catch(function () { g.innerHTML = '<p class="hint">Connect to the internet to see more models.</p>'; });
+  }
+
+  function select(i) {
+    curIdx = i;
+    var hs = cur.hotspots[i];
+    Array.prototype.forEach.call(document.querySelectorAll('.hs'), function (b, k) { b.classList.toggle('on', k === i); });
+    Array.prototype.forEach.call(document.querySelectorAll('.part'), function (b, k) { b.classList.toggle('on', k === i); });
+    $('note').innerHTML = '<b>' + (i + 1) + '. ' + esc(hs.label) + '</b><br>' + esc(hs.note || '');
+    if (hs.pos) { mv.cameraTarget = String(hs.pos).trim().split(/\s+/).map(function (v) { return /[a-z%]$/i.test(v) ? v : v + 'm'; }).join(' '); }
+    if (hs.orbit) { mv.cameraOrbit = clampOrbit(hs.orbit); mv.autoRotate = false; $('tSpin').classList.remove('on'); }
+    updStep();
+    try { if (window.HealthSentinelBridge && HealthSentinelBridge.haptic) HealthSentinelBridge.haptic(); } catch (e) {}
+  }
+
+  function stepWord() { return cur && cur.steps ? 'Stage' : 'Part'; }
+  function updStep() {
+    var n = cur && cur.hotspots ? cur.hotspots.length : 0;
+    $('stepper').style.display = n > 1 ? 'flex' : 'none';
+    if (!n) return;
+    $('sPos').textContent = curIdx < 0 ? (n + ' ' + stepWord().toLowerCase() + 's — tap Next to begin') : (stepWord() + ' ' + (curIdx + 1) + ' of ' + n);
+    $('sPrev').disabled = curIdx <= 0; $('sNext').textContent = curIdx < 0 ? 'Start ▶' : (curIdx >= n - 1 ? 'Overview' : 'Next ▶');
+  }
+  $('sPrev').onclick = function () { if (curIdx > 0) select(curIdx - 1); };
+  $('sNext').onclick = function () { var n = cur.hotspots.length; if (curIdx >= n - 1) { $('tReset').onclick(); curIdx = -1; Array.prototype.forEach.call(document.querySelectorAll('.hs.on,.part.on'), function (b) { b.classList.remove('on'); }); $('note').textContent = 'Back to the overview.'; updStep(); } else select(curIdx + 1); };
+
+  function open(m) {
+    try { down = {}; purgeGhosts(); } catch (e) {}
+    cur = m; curIdx = -1;
+    $('library').style.display = 'none'; $('viewer').style.display = 'block';
+    $('title').textContent = m.title;
+    $('load').style.display = 'flex'; $('load').textContent = 'Loading model…'; $('load').classList.remove('err');
+    // remove old hotspots
+    Array.prototype.forEach.call(mv.querySelectorAll('.hs'), function (b) { b.remove(); });
+    (m.hotspots || []).forEach(function (h, i) {
+      var b = document.createElement('button');
+      b.className = 'hs'; b.slot = 'hotspot-' + i; b.setAttribute('data-position', h.pos || '0 0 0');
+      if (h.normal) b.setAttribute('data-normal', h.normal);
+      b.innerHTML = (i + 1) + '<span class="lbl">' + esc(h.label) + '</span>';
+      b.onclick = function () { select(i); };
+      mv.appendChild(b);
+    });
+    var p = $('parts'); p.innerHTML = '';
+    (m.hotspots || []).forEach(function (h, i) {
+      var b = document.createElement('button'); b.className = 'part'; b.type = 'button';
+      b.innerHTML = '<span class="n">' + (i + 1) + '</span><span><b>' + esc(h.label) + '</b><br><span style="font-size:13px;color:var(--mut)">' + esc(h.note || '') + '</span></span>';
+      b.onclick = function () { select(i); window.scrollTo({ top: 0, behavior: 'smooth' }); };
+      p.appendChild(b);
+    });
+    var key = (m.keyPoints || []).length ? '<h4>Key points</h4><ul>' + m.keyPoints.map(function (k) { return '<li>' + esc(k) + '</li>'; }).join('') + '</ul>' : '';
+    var t = m.table, cmp = '';
+    if (t && t.head) cmp = '<h4>' + esc(t.title || 'Comparison') + '</h4><div class="tbl"><table><thead><tr>' + t.head.map(function (h) { return '<th>' + esc(h) + '</th>'; }).join('') +
+      '</tr></thead><tbody>' + (t.rows || []).map(function (r) { return '<tr>' + r.map(function (c) { return '<td>' + esc(c) + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div>';
+    var viva = (m.viva || []).length ? '<h4>Viva questions</h4>' + m.viva.map(function (v) { return '<details><summary>' + esc(v.q) + '</summary><p>' + esc(v.a) + '</p></details>'; }).join('') : '';
+    SECTIONS = { parts: '<h4>About</h4>' + (m.description ? esc(m.description) : '') + (m.credit ? '<div class="credit">Model: ' + esc(m.credit) + '</div>' : ''), key: key, cmp: cmp, viva: viva };
+    Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.style.display = (b.dataset.t === 'parts' || SECTIONS[b.dataset.t]) ? '' : 'none'; });
+    showTab('parts');
+    $('note').textContent = (m.hotspots && m.hotspots.length) ? (m.steps ? 'Use Next to go stage by stage. Double-tap the model to zoom to a spot.' : 'Tap a part below, or 🏷️ to show markers on the model.') : '';
+    updStep();
+    mv.cameraOrbit = m.orbit || '30deg 70deg auto';
+    mv.cameraTarget = 'auto auto auto';
+    loadSrc(m, function (u) { if (cur === m) mv.src = u; });
+    mv.alt = m.title;
+    history.pushState({ v: 1 }, '', '#' + encodeURIComponent(m.id));
+    window.scrollTo(0, 0);
+  }
+
+  var SECTIONS = {};
+  function showTab(t) {
+    Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.classList.toggle('on', b.dataset.t === t); });
+    $('parts').style.display = t === 'parts' ? '' : 'none';
+    $('about').innerHTML = SECTIONS[t] || '';
+  }
+  Array.prototype.forEach.call(document.querySelectorAll('#tabs button'), function (b) { b.onclick = function () { showTab(b.dataset.t); }; });
+
+  function back() {
+    if ($('viewer').style.display === 'block') {
+      $('viewer').style.display = 'none'; $('library').style.display = 'block'; $('title').textContent = '3D Teaching Models';
+      mv.removeAttribute('src'); mv.autoRotate = false; $('tSpin').classList.remove('on');
+      if (location.hash) history.replaceState(null, '', location.pathname);
+      return true;
+    }
+    return false;
+  }
+  $('backBtn').onclick = function () { if (!back()) location.href = 'index.html'; };
+  window.addEventListener('popstate', function () { back(); });
+
+  // ---- zoom: limits scaled to each model, so a pinch feels the same on every model
+  var minR = 0.5, maxR = 50;
+  function fitLimits() {
+    try { var d = mv.getDimensions(), size = Math.max(d.x, d.y, d.z) || 1;
+      minR = +(size * 0.05).toFixed(3); maxR = +(size * 2.6).toFixed(3);
+      mv.minCameraOrbit = 'auto auto ' + minR + 'm'; mv.maxCameraOrbit = 'auto 175deg ' + maxR + 'm'; } catch (e) {}
+  }
+  function clampOrbit(o) { var p = String(o).trim().split(/\s+/), r = parseFloat(p[2]);
+    if (p.length === 3 && /m$/.test(p[2]) && !isNaN(r)) p[2] = Math.min(maxR, Math.max(minR, r)) + 'm'; return p.join(' '); }
+  function zoomBy(f) { var o = mv.getCameraOrbit(), r = Math.min(maxR, Math.max(minR, o.radius * f));
+    mv.cameraOrbit = o.theta + 'rad ' + o.phi + 'rad ' + r + 'm'; }
+  $('tIn').onclick = function () { zoomBy(0.7); };
+  $('tOut').onclick = function () { zoomBy(1 / 0.7); };
+  // double-tap: bring the tapped point to the centre and move in; double-tap on empty space zooms out
+  // Ghost-finger guard: Android sometimes never reports a finger being lifted (system swipe, notification,
+  // long-press). model-viewer then keeps counting it, and a one-finger slide turns into pinch-zoom.
+  // We track fingers ourselves at window level and clear any stale ones before each new touch.
+  var down = {};
+  function liveCount() { return Object.keys(down).length; }
+  function mvControls() { try { var ks = Object.getOwnPropertySymbols(mv); for (var i = 0; i < ks.length; i++) { var v = mv[ks[i]]; if (v && Array.isArray(v.pointers) && typeof v.onPointerUp === 'function') return v; } } catch (e) {} return null; }
+  function purgeGhosts() {
+    var c = mvControls(); if (!c) return;
+    c.pointers.slice().forEach(function (p) { if (!down[p.id]) { try { c.onPointerUp(new PointerEvent('pointercancel', { pointerId: p.id, clientX: p.clientX, clientY: p.clientY })); } catch (e) {} } });
+  }
+  $('stage').addEventListener('pointerdown', function (e) {   // capture phase: runs before model-viewer sees the touch
+    if (e.isPrimary || !liveCount()) { down = {}; purgeGhosts(); }   // a primary pointer starts a fresh gesture: nothing else can really be down
+    down[e.pointerId] = 1;
+  }, true);
+  function lift(e) { delete down[e.pointerId]; }
+  window.addEventListener('pointerup', lift, true); window.addEventListener('pointercancel', lift, true);
+  window.addEventListener('touchend', function (e) { if (!e.touches || !e.touches.length) down = {}; }, true);
+  window.addEventListener('touchcancel', function (e) { if (!e.touches || !e.touches.length) down = {}; }, true);
+  window.addEventListener('blur', function () { down = {}; purgeGhosts(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { down = {}; purgeGhosts(); } });
+
+  var lastTap = 0, lastX = 0, lastY = 0, downX = 0, downY = 0, multi = false, moveTimer = null;
+  mv.addEventListener('pointerdown', function (e) { if (!e.isTrusted) return; downX = e.clientX; downY = e.clientY; multi = liveCount() > 1;
+    clearTimeout(moveTimer); $('stage').classList.add('moving'); });
+  function upEnd() { clearTimeout(moveTimer); moveTimer = setTimeout(function () { $('stage').classList.remove('moving'); }, 500); }
+  mv.addEventListener('pointercancel', function (e) { if (e.isTrusted) upEnd(); });
+  mv.addEventListener('pointerup', function (e) {
+    var wasMulti = multi || liveCount() > 0; if (!liveCount()) multi = false; upEnd();
+    if (wasMulti || Math.abs(e.clientX - downX) > 12 || Math.abs(e.clientY - downY) > 12) { lastTap = 0; return; }
+    if (e.target && e.target.closest && e.target.closest('.hs')) return;
+    var now = Date.now();
+    if (now - lastTap < 320 && Math.abs(e.clientX - lastX) < 30 && Math.abs(e.clientY - lastY) < 30) {
+      lastTap = 0; var rc = mv.getBoundingClientRect(), hit = null;
+      try { hit = mv.positionAndNormalFromPoint(e.clientX - rc.left, e.clientY - rc.top); } catch (er) {}
+      mv.autoRotate = false; $('tSpin').classList.remove('on');
+      if (hit && hit.position) { var p = hit.position, o = mv.getCameraOrbit();
+        mv.cameraTarget = p.x + 'm ' + p.y + 'm ' + p.z + 'm';
+        mv.cameraOrbit = o.theta + 'rad ' + o.phi + 'rad ' + Math.min(maxR, Math.max(minR, o.radius * 0.5)) + 'm'; }
+      else zoomBy(1.8);
+    } else { lastTap = now; lastX = e.clientX; lastY = e.clientY; }
+  });
+  function toast(t) { var el = $('toast'); el.textContent = t; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(function () { el.classList.remove('show'); }, 1400); }
+
+  mv.addEventListener('load', function () { $('load').style.display = 'none'; fitLimits(); });
+  mv.addEventListener('error', function () { $('load').style.display = 'flex'; $('load').classList.add('err'); $('load').textContent = 'Could not load this model. Check your internet connection.'; });
+  var MK = ['clean', 'dots', 'labels'], MKT = { clean: 'Markers hidden', dots: 'Markers as dots', labels: 'Numbers and names' }, mk = 0;
+  try { mk = Math.max(0, MK.indexOf(localStorage.getItem('hs_m3d_markers') || 'clean')); } catch (e) {}
+  function setMk(i, quiet) { mk = i; var st = $('stage'); MK.forEach(function (k) { st.classList.toggle('mk-' + k, k === MK[i]); });
+    $('tLabels').classList.toggle('on', i > 0); try { localStorage.setItem('hs_m3d_markers', MK[i]); } catch (e) {} if (!quiet) toast(MKT[MK[i]]); }
+  setMk(mk, true);
+  $('tLabels').onclick = function () { setMk((mk + 1) % 3); };
+  $('tSpin').onclick = function () { var on = !mv.autoRotate; mv.autoRotate = on; this.classList.toggle('on', on); };
+  $('tReset').onclick = function () { mv.cameraTarget = 'auto auto auto'; mv.cameraOrbit = (cur && cur.orbit) || '30deg 70deg auto'; };
+  $('tShot').onclick = function () {
+    try {
+      var url = mv.toDataURL('image/png'), b64 = url.split(',')[1];
+      var name = (cur ? cur.title : 'model').replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '-') + '.png';
+      if (window.HealthSentinelBridge && HealthSentinelBridge.saveFileBase64) HealthSentinelBridge.saveFileBase64(name, 'image/png', b64);
+      else { var a = document.createElement('a'); a.href = url; a.download = name; a.click(); }
+    } catch (e) {}
+  };
+
+  renderBuiltin();
+  loadOnline();
+  // open a model directly: models3d.html#slow-sand-filter
+  var want = decodeURIComponent((location.hash || '').slice(1));
+  if (want) (window.HS_MODELS || []).forEach(function (m) { if (m.id === want) open(m); });
+})();
+</script>
+</body>
+</html>

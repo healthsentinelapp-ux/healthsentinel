@@ -203,3 +203,8 @@
 ----------------------------------------------------------------------
 Tabler Icons (subset in fonts/hs-icons.woff2, icons.css) — MIT License
 Copyright (c) 2020-2026 Paweł Kuna. https://tabler.io/icons
+
+
+----- @google/model-viewer 4.4.0 (models3d.html) -----
+Apache License 2.0. Copyright 2019 Google LLC. https://github.com/google/model-viewer
+Includes three.js (MIT License, Copyright 2010-2026 three.js authors).
