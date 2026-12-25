@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Post to Health Sentinel</title>
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{--teal:#00695c;--teal-d:#004d40;--teal-l:#e0f2ef;--ink:#12312b;--mut:#5f7b74;--line:#d7e4e0;--bg:#f4f8f7;--gold:#e67e22;--red:#c0392b;--ok:#1e8449}
+  *{box-sizing:border-box}
+  body{margin:0;font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{background:var(--teal);color:#fff;padding:14px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+  header img{width:34px;height:34px;border-radius:8px;background:#fff}
+  header h1{font-size:18px;margin:0;flex:1}
+  header button{background:rgba(255,255,255,.15);color:#fff;border:0;border-radius:999px;padding:7px 12px;font-weight:600;cursor:pointer}
+  main{max-width:760px;margin:0 auto;padding:14px}
+  .card{background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
+  .tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+  .tabs button{flex:1;min-width:110px;border:1px solid var(--line);background:#fff;border-radius:12px;padding:10px 8px;font-weight:700;color:var(--teal-d);cursor:pointer}
+  .tabs button.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+  label{display:block;font-weight:600;font-size:13px;margin:10px 0 4px}
+  label small{font-weight:400;color:var(--mut)}
+  input,textarea,select{width:100%;font:inherit;padding:10px 11px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink)}
+  textarea{min-height:120px;resize:vertical}
+  input:focus,textarea:focus,select:focus{outline:2px solid var(--teal);border-color:var(--teal)}
+  .row{display:flex;gap:10px}.row>*{flex:1}
+  .hint{font-size:12.5px;color:var(--mut);margin-top:4px}
+  .hint.ok{color:var(--ok)}.hint.warn{color:var(--gold)}.hint.err{color:var(--red)}
+  .btn{border:0;border-radius:12px;padding:12px 16px;font-weight:700;font-size:15px;cursor:pointer}
+  .btn.primary{background:var(--teal);color:#fff;width:100%;margin-top:14px}
+  .btn.primary:disabled{opacity:.5;cursor:default}
+  .btn.ghost{background:var(--teal-l);color:var(--teal-d)}
+  .btn.small{padding:6px 10px;font-size:12.5px;border-radius:9px}
+  .btn.danger{background:#fdecea;color:var(--red)}
+  .who{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .who b{flex:1}
+  .preview{border:1px dashed var(--line);border-radius:12px;padding:12px;background:#fbfdfc}
+  .preview h4{margin:0 0 6px;font-size:12px;letter-spacing:.04em;color:var(--mut);text-transform:uppercase}
+  .pv-title{font-weight:700;font-size:16px;margin:0 0 4px}
+  .pv-meta{font-size:12px;color:var(--mut);margin-bottom:6px}
+  .pv-body{white-space:pre-line;font-size:14px}
+  .pv-img{max-width:100%;max-height:340px;border-radius:10px;display:block;margin:6px 0}
+  .list .item{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid var(--line)}
+  .list .item:first-child{border-top:0}
+  .list .item .t{flex:1;min-width:0}
+  .list .item .t b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .list .item .t span{font-size:12px;color:var(--mut)}
+  .list .item img{width:48px;height:48px;object-fit:cover;border-radius:8px}
+  .badge{display:inline-block;font-size:11px;font-weight:700;padding:2px 7px;border-radius:7px;background:#fdecea;color:var(--red)}
+  .toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:999px;font-weight:600;opacity:0;transition:opacity .2s;pointer-events:none;max-width:92vw;text-align:center;z-index:9}
+  .toast.show{opacity:1}
+  pre{background:#0f2420;color:#d7f0ec;padding:12px;border-radius:10px;overflow:auto;font-size:12px;white-space:pre}
+  details summary{cursor:pointer;font-weight:700;color:var(--teal-d)}
+  .hide{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <img src="icon-192.png" alt="">
+  <h1>Post to Health Sentinel</h1>
+  <button id="setupBtn" title="Setup">⚙ Setup</button>
+</header>
+<main>
+  <!-- sign in -->
+  <div class="card" id="authCard">
+    <div class="who" id="whoOut">
+      <b>Sign in to post. Only your account can add content; everyone else can only read.</b>
+      <button class="btn ghost" id="signIn">Sign in with Google</button>
+    </div>
+    <div class="who hide" id="whoIn">
+      <b id="whoEmail"></b>
+      <button class="btn ghost small" id="signOut">Sign out</button>
+    </div>
+    <div class="hint err hide" id="authErr"></div>
+  </div>
+
+  <div class="tabs" id="tabs">
+    <button data-k="news" class="on">📰 News</button>
+    <button data-k="social">📣 Social</button>
+    <button data-k="humor">☕ Coffee break</button>
+    <button data-k="snippets">💡 Snippet</button>
+  </div>
+
+  <!-- NEWS -->
+  <div class="card form" data-k="news">
+    <label>Article link <small>(required)</small></label>
+    <input id="n_url" type="url" placeholder="https://…" inputmode="url">
+    <div class="hint" id="n_urlHint"></div>
+    <label>Title <small>(required)</small></label>
+    <input id="n_title" maxlength="300">
+    <div class="row">
+      <div><label>Source</label><input id="n_source" placeholder="e.g. ETHealthworld"></div>
+      <div><label>Published <small>(date &amp; time)</small></label><input id="n_when" type="datetime-local"></div>
+    </div>
+    <label>Summary <small>(emojis and new lines are fine)</small></label>
+    <textarea id="n_summary" placeholder="📌 Key takeaways&#10;• …"></textarea>
+  </div>
+
+  <!-- SOCIAL -->
+  <div class="card form hide" data-k="social">
+    <label>Post link <small>(required)</small></label>
+    <input id="s_url" type="url" placeholder="https://x.com/… or facebook / instagram / youtube" inputmode="url">
+    <div class="row">
+      <div><label>Platform <small>(detected from the link)</small></label>
+        <select id="s_platform"><option value="x">X (Twitter)</option><option value="facebook">Facebook</option><option value="instagram">Instagram</option><option value="youtube">YouTube</option></select></div>
+      <div><label>Date &amp; time</label><input id="s_when" type="datetime-local"></div>
+    </div>
+    <label>Caption <small>(who posted it and what it's about)</small></label>
+    <textarea id="s_caption" placeholder="e.g. WHO South-East Asia on dengue prevention"></textarea>
+  </div>
+
+  <!-- HUMOR -->
+  <div class="card form hide" data-k="humor">
+    <label>Meme picture link <small>(optional – paste any GitHub link to the picture)</small></label>
+    <input id="h_img" type="url" placeholder="https://github.com/…/Meme5_23_Dec_2026.jpeg" inputmode="url">
+    <div class="hint" id="h_imgHint"></div>
+    <label>Joke or caption <small>(optional – but give a picture or text)</small></label>
+    <textarea id="h_text" placeholder="Type a joke, or a caption for the meme"></textarea>
+    <div class="row">
+      <div><label>Credit</label><input id="h_credit" placeholder="e.g. Health Sentinel"></div>
+      <div><label>Date &amp; time</label><input id="h_when" type="datetime-local"></div>
+    </div>
+  </div>
+
+  <!-- SNIPPET -->
+  <div class="card form hide" data-k="snippets">
+    <label>Snippet message <small>(required)</small></label>
+    <textarea id="p_msg" placeholder="Today's message for the Home tab"></textarea>
+    <label>Show on date</label>
+    <input id="p_date" type="date">
+    <div class="hint">Your snippet replaces the built-in tip on that day.</div>
+  </div>
+
+  <div class="card">
+    <div class="preview" id="preview"><h4>Preview</h4><div id="pvBody" class="hint">Fill in the form to see how it will look.</div></div>
+    <div class="hint err" id="formErr"></div>
+    <button class="btn primary" id="postBtn" disabled>Post</button>
+  </div>
+
+  <!-- recent / problems -->
+  <div class="card">
+    <div class="row" style="align-items:center"><b id="recentTitle">Recent news</b><button class="btn ghost small" id="refresh" style="flex:0 0 auto">Refresh</button></div>
+    <div id="problems" class="hide" style="margin-top:10px"></div>
+    <div class="list" id="recent" style="margin-top:8px"><div class="hint">Sign in to see your recent posts.</div></div>
+  </div>
+
+  <!-- setup -->
+  <div class="card hide" id="setupCard">
+    <details open>
+      <summary>One-time setup</summary>
+      <ol style="padding-left:18px">
+        <li><b>Firestore rule.</b> After you sign in, the exact rule for your account appears below. In the Firebase console open <i>Firestore Database → Rules</i>, replace the matching lines and click <b>Publish</b>.</li>
+        <li><b>Sign-in allowed for this site.</b> Firebase console → <i>Authentication → Sign-in method</i>: Google <b>Enabled</b>. Then <i>Settings → Authorized domains</i>: add <code id="thisHost"></code>.</li>
+        <li><b>Web config</b> (only if sign-in says the API key is not valid): Firebase console → <i>Project settings → Your apps → Add app → Web</i>, then paste the <code>firebaseConfig</code> object here.</li>
+      </ol>
+      <label>Firebase web config <small>(optional; saved on this device only)</small></label>
+      <textarea id="cfgBox" placeholder='{"apiKey":"…","authDomain":"india-health-news.firebaseapp.com","projectId":"india-health-news","appId":"…"}' style="min-height:90px"></textarea>
+      <button class="btn ghost small" id="cfgSave" style="margin-top:8px">Save config and reload</button>
+      <div id="ruleWrap" class="hide">
+        <label>Your Firestore rule <small>(replace the news, social, humor and snippets lines with this)</small></label>
+        <pre id="ruleText"></pre>
+        <button class="btn ghost small" id="ruleCopy">Copy rule</button>
+      </div>
+    </details>
+  </div>
+</main>
+<div class="toast" id="toast"></div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+import { getFirestore, collection, addDoc, getDocs, query, orderBy, limit, deleteDoc, doc, updateDoc, Timestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+const $ = (id) => document.getElementById(id);
+const DEFAULT_CFG = { apiKey: "AIzaSyBgK98hrhwqwvEJ2XD4fBIqnbK-Kl9yaYc", authDomain: "india-health-news.firebaseapp.com", projectId: "india-health-news", storageBucket: "india-health-news.firebasestorage.app", messagingSenderId: "1046747349590" };
+let cfg = DEFAULT_CFG;
+try { const s = localStorage.getItem("hs_post_cfg"); if (s) cfg = Object.assign({}, DEFAULT_CFG, JSON.parse(s)); } catch (e) {}
+const app = initializeApp(cfg), auth = getAuth(app), db = getFirestore(app);
+const TIME_FIELD = { news: "publishedAt", social: "createdAt", humor: "createdAt", snippets: "date" };
+const NAMES = { news: "news", social: "social posts", humor: "Coffee break posts", snippets: "snippets" };
+let kind = "news", user = null;
+
+function toast(t) { const el = $("toast"); el.textContent = t; el.classList.add("show"); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove("show"), 2600); }
+function localInput(d) { const p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`; }
+function setNow() { const n = localInput(new Date()); ["n_when", "s_when", "h_when"].forEach((id) => { if (!$(id).value) $(id).value = n; }); if (!$("p_date").value) $("p_date").value = n.slice(0, 10); }
+setNow();
+$("thisHost").textContent = location.hostname || "(this page's address)";
+
+/* ---------- link helpers ---------- */
+const SOURCES = [["etimes.in", "Times of India"], ["health.economictimes", "ETHealthworld"], ["economictimes", "Economic Times"], ["timesofindia", "Times of India"], ["toi.in", "Times of India"], ["ndtv", "NDTV"], ["thehindu", "The Hindu"], ["indiatoday", "India Today"], ["tribuneindia", "The Tribune"], ["hindustantimes", "Hindustan Times"], ["indianexpress", "The Indian Express"], ["livemint", "Mint"], ["news18", "News18"], ["deccanherald", "Deccan Herald"], ["pib.gov.in", "PIB"], ["who.int", "WHO"], ["icmr", "ICMR"], ["mohfw", "MoHFW"], ["bbc.", "BBC"], ["reuters", "Reuters"], ["thelancet", "The Lancet"], ["bmj.com", "The BMJ"], ["nature.com", "Nature"], ["theprint", "ThePrint"], ["scroll.in", "Scroll"], ["downtoearth", "Down To Earth"]];
+function guessSource(u) { try { const h = new URL(u).hostname.replace(/^www\./, ""); for (const [k, v] of SOURCES) if (h.includes(k)) return v; return h.split(".").slice(-2, -1)[0].replace(/^./, (c) => c.toUpperCase()); } catch (e) { return ""; } }
+function guessPlatform(u) { u = u.toLowerCase(); if (/(^|\/\/|\.)(x|twitter)\.com/.test(u)) return "x"; if (u.includes("facebook.com") || u.includes("fb.watch")) return "facebook"; if (u.includes("instagram.com")) return "instagram"; if (u.includes("youtube.com") || u.includes("youtu.be")) return "youtube"; return null; }
+/** Any GitHub link to a file in the site repo → the picture's direct address. */
+function fixImageUrl(u) {
+  u = (u || "").trim(); if (!u) return { url: "", note: "" };
+  let m = u.match(/^https?:\/\/github\.com\/([^/]+)\/([^/]+)\/(?:blob|raw)\/[^/]+\/(.+?)(?:\?.*)?$/i);
+  if (m) return { url: `https://${m[1].toLowerCase()}.github.io/${m[2]}/${m[3]}`, note: "GitHub page link changed to the picture's direct link." };
+  m = u.match(/^https?:\/\/raw\.githubusercontent\.com\/([^/]+)\/([^/]+)\/[^/]+\/(.+)$/i);
+  if (m) return { url: `https://${m[1].toLowerCase()}.github.io/${m[2]}/${m[3]}`, note: "Changed to the site link." };
+  return { url: u, note: "" };
+}
+function validUrl(u) { try { const x = new URL(u); return x.protocol === "https:" || x.protocol === "http:"; } catch (e) { return false; } }
+const esc = (s) => String(s || "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+/* ---------- tabs ---------- */
+document.querySelectorAll("#tabs button").forEach((b) => b.onclick = () => {
+  kind = b.dataset.k;
+  document.querySelectorAll("#tabs button").forEach((x) => x.classList.toggle("on", x === b));
+  document.querySelectorAll(".form").forEach((f) => f.classList.toggle("hide", f.dataset.k !== kind));
+  $("recentTitle").textContent = "Recent " + NAMES[kind];
+  update(); loadRecent();
+});
+
+/* ---------- build the document from the form ---------- */
+function build() {
+  const errs = []; let data = null, pv = "";
+  if (kind === "news") {
+    const url = $("n_url").value.trim(), title = $("n_title").value.trim(), source = $("n_source").value.trim(), summary = $("n_summary").value.trim(), when = $("n_when").value;
+    if (!validUrl(url)) errs.push("Add the article link.");
+    if (!title) errs.push("Add a title.");
+    if (!when) errs.push("Pick the published date.");
+    data = { title, summary, source, url, publishedAt: when ? Timestamp.fromDate(new Date(when)) : null };
+    pv = `<p class="pv-title">${esc(title || "Title")}</p><div class="pv-meta">${esc(source || "Source")} · ${when ? new Date(when).toLocaleString() : ""}</div><div class="pv-body">${esc(summary)}</div>`;
+  } else if (kind === "social") {
+    const url = $("s_url").value.trim(), platform = $("s_platform").value, caption = $("s_caption").value.trim(), when = $("s_when").value;
+    if (!validUrl(url)) errs.push("Add the post link.");
+    if (!when) errs.push("Pick the date.");
+    data = { platform, caption, url, createdAt: when ? Timestamp.fromDate(new Date(when)) : null };
+    pv = `<div class="pv-meta">${esc($("s_platform").selectedOptions[0].text)}</div><div class="pv-body">${esc(caption || "(no caption)")}</div><div class="pv-meta" style="margin-top:6px">${esc(url)}</div>`;
+  } else if (kind === "humor") {
+    const img = fixImageUrl($("h_img").value), text = $("h_text").value.trim(), credit = $("h_credit").value.trim(), when = $("h_when").value;
+    if (!img.url && !text) errs.push("Add a picture link or some text.");
+    if (img.url && !validUrl(img.url)) errs.push("The picture link doesn't look right.");
+    if (!when) errs.push("Pick the date.");
+    data = { text, credit, imageUrl: img.url, createdAt: when ? Timestamp.fromDate(new Date(when)) : null };
+    pv = (img.url ? `<img class="pv-img" id="pvImg" src="${esc(img.url)}" alt="">` : "") + `<div class="pv-body">${esc(text)}</div>` + (credit ? `<div class="pv-meta" style="margin-top:6px">— ${esc(credit)}</div>` : "");
+  } else {
+    const message = $("p_msg").value.trim(), d = $("p_date").value;
+    if (!message) errs.push("Add the snippet message.");
+    if (!d) errs.push("Pick a date.");
+    data = { message, date: d ? Timestamp.fromDate(new Date(d + "T06:00")) : null };
+    pv = `<div class="pv-meta">${d ? new Date(d + "T06:00").toDateString() : ""}</div><div class="pv-body">${esc(message)}</div>`;
+  }
+  return { errs, data, pv };
+}
+function update() {
+  const { errs, pv } = build();
+  $("pvBody").innerHTML = pv || '<span class="hint">Fill in the form to see how it will look.</span>';
+  $("pvBody").classList.remove("hint");
+  $("formErr").textContent = user ? "" : "";
+  $("postBtn").disabled = !user || errs.length > 0;
+  $("postBtn").textContent = !user ? "Sign in to post" : errs.length ? errs[0] : "Post " + ({ news: "news item", social: "social post", humor: "to Coffee break", snippets: "snippet" }[kind]);
+  const img = document.getElementById("pvImg");
+  if (img) { img.onerror = () => { $("h_imgHint").className = "hint err"; $("h_imgHint").textContent = "The picture doesn't load from this link yet. If you just uploaded it, wait a minute and check the file name (capital letters matter)."; }; img.onload = () => { $("h_imgHint").className = "hint ok"; $("h_imgHint").textContent = (fixImageUrl($("h_img").value).note || "Picture found.") + " ✓"; }; }
+}
+document.querySelectorAll("input,textarea,select").forEach((el) => el.addEventListener("input", update));
+$("n_url").addEventListener("input", () => {
+  const u = $("n_url").value.trim(); const src = guessSource(u);
+  if (src && (!$("n_source").value || $("n_source").dataset.auto === "1")) { $("n_source").value = src; $("n_source").dataset.auto = "1"; }
+  $("n_urlHint").textContent = u && !validUrl(u) ? "That doesn't look like a full link (it should start with https://)." : "";
+  $("n_urlHint").className = "hint warn"; update();
+});
+$("n_source").addEventListener("input", () => { $("n_source").dataset.auto = "0"; });
+$("s_url").addEventListener("input", () => { const p = guessPlatform($("s_url").value); if (p) $("s_platform").value = p; update(); });
+$("h_img").addEventListener("change", () => { const f = fixImageUrl($("h_img").value); if (f.url && f.url !== $("h_img").value.trim()) $("h_img").value = f.url; update(); });
+
+/* ---------- post ---------- */
+$("postBtn").onclick = async () => {
+  const { errs, data } = build(); if (errs.length || !user) return;
+  $("postBtn").disabled = true; $("postBtn").textContent = "Posting…";
+  try {
+    await addDoc(collection(db, kind), data);
+    toast("Posted ✓ It will show in the app within a few seconds.");
+    clearForm(); loadRecent();
+  } catch (e) { showWriteError(e); }
+  update();
+};
+function clearForm() {
+  const ids = { news: ["n_url", "n_title", "n_source", "n_summary", "n_when"], social: ["s_url", "s_caption", "s_when"], humor: ["h_img", "h_text", "h_when"], snippets: ["p_msg"] }[kind];
+  ids.forEach((id) => $(id).value = ""); $("n_urlHint").textContent = ""; $("h_imgHint").textContent = ""; setNow();
+}
+function showWriteError(e) {
+  const denied = String(e && (e.code || e.message)).includes("permission");
+  $("formErr").textContent = denied ? "Firebase refused the post: your Firestore rule doesn't allow your account to post yet. Open ⚙ Setup, copy the rule and publish it." : "Couldn't post: " + (e && e.message ? e.message : e);
+  if (denied) { $("setupCard").classList.remove("hide"); }
+}
+
+/* ---------- recent items and problems ---------- */
+async function loadRecent() {
+  const box = $("recent"), probs = $("problems");
+  if (!user) { box.innerHTML = '<div class="hint">Sign in to see your recent posts.</div>'; probs.classList.add("hide"); return; }
+  box.innerHTML = '<div class="hint">Loading…</div>';
+  try {
+    const f = TIME_FIELD[kind];
+    const snap = await getDocs(query(collection(db, kind), orderBy(f, "desc"), limit(12)));
+    box.innerHTML = snap.empty ? '<div class="hint">Nothing yet.</div>' : "";
+    snap.forEach((d) => {
+      const v = d.data(), t = v[f] && v[f].toDate ? v[f].toDate().toLocaleString() : "";
+      const title = v.title || v.caption || v.text || v.message || v.imageUrl || "(empty)";
+      const row = document.createElement("div"); row.className = "item";
+      row.innerHTML = (v.imageUrl ? `<img src="${esc(v.imageUrl)}" alt="">` : "") + `<div class="t"><b>${esc(title)}</b><span>${esc(t)}${v.source ? " · " + esc(v.source) : ""}${v.platform ? " · " + esc(v.platform) : ""}</span></div>`;
+      const del = document.createElement("button"); del.className = "btn danger small"; del.textContent = "Delete";
+      del.onclick = async () => { if (!confirm("Delete this item permanently? It will disappear from the app.")) return; try { await deleteDoc(doc(db, kind, d.id)); toast("Deleted"); loadRecent(); } catch (e) { showWriteError(e); } };
+      row.appendChild(del); box.appendChild(row);
+    });
+    // items the app can't show because the time field is missing or misnamed
+    const all = await getDocs(query(collection(db, kind), limit(300)));
+    const bad = []; all.forEach((d) => { const v = d.data(); if (!(v[f] && v[f].toDate)) bad.push({ id: d.id, v }); });
+    if (bad.length) {
+      probs.classList.remove("hide");
+      probs.innerHTML = `<div class="hint err"><span class="badge">${bad.length} hidden</span> These items are not shown in the app because they have no <b>${f}</b> date:</div>`;
+      bad.forEach(({ id, v }) => {
+        const alt = ["updatedAt", "createdAt", "publishedAt", "publsihedAt", "date", "timestamp"].map((k) => v[k]).find((x) => x && x.toDate);
+        const row = document.createElement("div"); row.className = "item";
+        row.innerHTML = `<div class="t"><b>${esc(v.title || v.caption || v.text || v.message || id)}</b><span>${alt ? "Will use " + alt.toDate().toLocaleString() : "No date found – will use now"}</span></div>`;
+        const fix = document.createElement("button"); fix.className = "btn ghost small"; fix.textContent = "Fix";
+        fix.onclick = async () => { try { await updateDoc(doc(db, kind, id), { [f]: alt || Timestamp.now() }); toast("Fixed ✓"); loadRecent(); } catch (e) { showWriteError(e); } };
+        row.appendChild(fix); probs.appendChild(row);
+      });
+    } else probs.classList.add("hide");
+  } catch (e) { box.innerHTML = `<div class="hint err">Couldn't load: ${esc(e.message || e)}</div>`; }
+}
+$("refresh").onclick = loadRecent;
+
+/* ---------- sign in ---------- */
+const provider = new GoogleAuthProvider(); provider.setCustomParameters({ prompt: "select_account" });
+$("signIn").onclick = async () => {
+  $("authErr").classList.add("hide");
+  try { await signInWithPopup(auth, provider); }
+  catch (e) {
+    if (["auth/popup-blocked", "auth/operation-not-supported-in-this-environment", "auth/cancelled-popup-request"].includes(e.code)) return signInWithRedirect(auth, provider);
+    authError(e);
+  }
+};
+getRedirectResult(auth).catch(authError);
+function authError(e) {
+  if (!e || e.code === "auth/popup-closed-by-user") return;
+  const msg = { "auth/unauthorized-domain": `This site isn't allowed to sign in yet. In Firebase console → Authentication → Settings → Authorized domains, add ${location.hostname}.`, "auth/operation-not-allowed": "Google sign-in is turned off. In Firebase console → Authentication → Sign-in method, enable Google.", "auth/api-key-not-valid.-please-pass-a-valid-api-key.": "The app's key can't be used on the web. Open ⚙ Setup and paste a web config (step 3).", "auth/invalid-api-key": "The app's key can't be used on the web. Open ⚙ Setup and paste a web config (step 3)." }[e.code];
+  $("authErr").textContent = msg || ("Sign-in failed: " + (e.message || e.code)); $("authErr").classList.remove("hide");
+  if (!msg || e.code !== "auth/popup-closed-by-user") $("setupCard").classList.remove("hide");
+}
+$("signOut").onclick = () => signOut(auth);
+onAuthStateChanged(auth, (u) => {
+  user = u;
+  $("whoOut").classList.toggle("hide", !!u); $("whoIn").classList.toggle("hide", !u);
+  if (u) { $("whoEmail").textContent = "Signed in as " + u.email; showRule(u.email); }
+  update(); loadRecent();
+});
+function showRule(email) {
+  const rule = `    // Content you post with post.html: everyone can read; only your account can write.
+    function isOwner() {
+      return request.auth != null && request.auth.token.email == '${email}'
+             && request.auth.token.email_verified == true;
+    }
+    match /news/{doc}     { allow read: if true;
+                            allow create, update: if isOwner() && request.resource.data.publishedAt is timestamp;
+                            allow delete: if isOwner(); }
+    match /social/{doc}   { allow read: if true; allow write: if isOwner(); }
+    match /humor/{doc}    { allow read: if true; allow write: if isOwner(); }
+    match /snippets/{doc} { allow read: if true; allow write: if isOwner(); }`;
+  $("ruleText").textContent = rule; $("ruleWrap").classList.remove("hide");
+}
+$("ruleCopy").onclick = () => navigator.clipboard.writeText($("ruleText").textContent).then(() => toast("Rule copied"), () => toast("Select the text and copy it"));
+
+/* ---------- setup ---------- */
+$("setupBtn").onclick = () => { $("setupCard").classList.toggle("hide"); if (!$("setupCard").classList.contains("hide")) $("setupCard").scrollIntoView({ behavior: "smooth" }); };
+try { const s = localStorage.getItem("hs_post_cfg"); if (s) $("cfgBox").value = s; } catch (e) {}
+$("cfgSave").onclick = () => {
+  let t = $("cfgBox").value.trim();
+  if (!t) { localStorage.removeItem("hs_post_cfg"); location.reload(); return; }
+  t = t.replace(/^[^{]*/, "").replace(/;?\s*$/, "");
+  try { let o; try { o = JSON.parse(t); } catch (e1) { o = JSON.parse(t.replace(/([{,]\s*)([A-Za-z_]\w*)\s*:/g, '$1"$2":').replace(/'/g, '"').replace(/,\s*}/, "}")); }
+    if (!o.apiKey) throw 0; localStorage.setItem("hs_post_cfg", JSON.stringify(o)); location.reload(); }
+  catch (e) { toast("That doesn't look like a Firebase config"); }
+};
+update();
+</script>
+</body>
+</html>
