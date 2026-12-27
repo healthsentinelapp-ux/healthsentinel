@@ -1,7 +1,7 @@
 /* Health Sentinel web — offline cache.
    Pages: network first (so updates show at once), cached copy when offline.
    Other files: cached copy first, refreshed in the background. */
-const CACHE = 'hs-web-4301d4512a';
+const CACHE = 'hs-web-289fd6ae2c';
 const FILES = [
  "./",
  "about.html",
@@ -11,6 +11,7 @@ const FILES = [
  "backup.html",
  "blueprint.html",
  "chartstyle.js",
+ "concepts.html",
  "crypto-js.js",
  "cv.html",
  "datalab.html",

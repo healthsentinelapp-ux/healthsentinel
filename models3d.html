@@ -31,6 +31,8 @@
   .tag{display:inline-block;font-size:11px;font-weight:700;padding:2px 8px;border-radius:8px;background:var(--teal-l);color:var(--teal-d);align-self:flex-start}
   .tag.online{background:#fff3e0;color:#a85b00}
   h2.sec{font-size:15px;margin:22px 0 4px;color:var(--teal-d)}
+  .grp{font-size:14px;margin:18px 2px 4px;color:var(--mut);font-weight:700}
+  @media(max-width:560px){#builtin .card{display:grid;grid-template-columns:44px 1fr;column-gap:10px;row-gap:2px;padding:11px 12px}#builtin .card .ic{grid-row:1/3;align-self:center;text-align:center}#builtin .card .tag{display:none}#builtin .grid{gap:8px}}
   #viewer{display:none}
   .stage{position:relative;background:radial-gradient(circle at 50% 40%,#ffffff,#dfe9e6);border:1px solid var(--line);border-radius:16px;margin-top:12px;overflow:hidden}
   model-viewer{width:100%;height:58vh;min-height:320px;--poster-color:transparent;background:transparent}
@@ -98,7 +100,7 @@
   <div id="library">
     <p class="hint">One finger: rotate · Pinch: zoom · Two-finger drag: move · Double-tap: zoom to that spot. Use the parts list or Next to explore; 🏷️ shows markers. Models are not to scale where marked.</p>
     <h2 class="sec">Built in (works offline)</h2>
-    <div class="grid" id="builtin"></div>
+    <div id="builtin"></div>
     <h2 class="sec">More models <span class="tag online">online</span></h2>
     <div class="grid" id="online"><p class="hint">Loading…</p></div>
   </div>
@@ -182,8 +184,15 @@
   }
 
   function renderBuiltin() {
-    var g = $('builtin'); g.innerHTML = '';
-    (window.HS_MODELS || []).forEach(function (m) { g.appendChild(card(m, false)); });
+    var host = $('builtin'), all = window.HS_MODELS || [], order = ['Life cycles', 'Vector biology', 'Immunisation', 'Water', 'Sanitation', 'Waste', 'Instruments'];
+    var NAME = { 'Life cycles': 'Parasite life cycles', 'Vector biology': 'Vectors', 'Immunisation': 'Immunisation and cold chain', 'Waste': 'Biomedical waste' };
+    all.forEach(function (m) { if (order.indexOf(m.category) < 0) order.push(m.category); });
+    host.innerHTML = '';
+    order.forEach(function (c) {
+      var l = all.filter(function (m) { return m.category === c; }); if (!l.length) return;
+      var t = document.createElement('h3'); t.className = 'grp'; t.textContent = NAME[c] || c; host.appendChild(t);
+      var g = document.createElement('div'); g.className = 'grid'; l.forEach(function (m) { g.appendChild(card(m, false)); }); host.appendChild(g);
+    });
   }
 
   // Firestore REST value -> plain JS
